@@ -8,12 +8,16 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 @Service
 public class SupplierEmailService {
+
+    private static final Logger log = LoggerFactory.getLogger(SupplierEmailService.class);
 
     @Autowired(required = false)
     private JavaMailSender mailSender;
@@ -65,50 +69,12 @@ public class SupplierEmailService {
 
             mailSender.send(message);
 
-            System.out.println(
-                    "========================================"
-            );
-
-            System.out.println(
-                    "CORREO ENVIADO CORRECTAMENTE"
-            );
-
-            System.out.println(
-                    "Proveedor: " +
-                            req.getSupplierEmail()
-            );
-
-            System.out.println(
-                    "Producto: " +
-                            req.getProductoNombre()
-            );
-
-            System.out.println(
-                    "Cantidad: " +
-                            req.getCantidadPedida()
-            );
-
-            System.out.println(
-                    "========================================"
-            );
+            log.info("Pedido enviado a {} (producto: {}, cantidad: {})",
+                    req.getSupplierEmail(), req.getProductoNombre(), req.getCantidadPedida());
 
         } catch (Exception e) {
 
-            System.err.println(
-                    "========================================"
-            );
-
-            System.err.println(
-                    "ERROR ENVIANDO CORREO"
-            );
-
-            System.err.println(
-                    e.getMessage()
-            );
-
-            System.err.println(
-                    "========================================"
-            );
+            log.error("Error enviando el pedido por correo: {}", e.getMessage());
 
             throw new RuntimeException(
                     "No se pudo enviar el pedido por correo: " +

@@ -15,9 +15,12 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class DeliveryController {
 
-    @Autowired private IDeliveryService deliveryService;
-    @Autowired private CreateDelivery   createDelivery;
-    @Autowired private UpdateDelivery   updateDelivery;
+    @Autowired
+    IDeliveryService deliveryService;
+    @Autowired
+    CreateDelivery   createDelivery;
+    @Autowired
+    UpdateDelivery   updateDelivery;
 
     @GetMapping
     public List<Delivery> getAll() { return deliveryService.getAll(); }

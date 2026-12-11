@@ -11,7 +11,6 @@ public class DeleteProveedor {
     private IProveedorService proveedorService;
 
     public void execute(Long idProveedor) {
-        // Verificar que el proveedor existe
         if (proveedorService.getById(idProveedor) == null) {
             throw new IllegalArgumentException("Proveedor no encontrado con ID: " + idProveedor);
         }

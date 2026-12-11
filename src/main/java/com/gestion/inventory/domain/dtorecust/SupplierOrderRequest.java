@@ -5,11 +5,11 @@ import lombok.Setter;
 
 @Getter @Setter
 public class SupplierOrderRequest {
-    private Long   alertId;
-    private String supplierEmail;
-    private String supplierName;
-    private String productoNombre;
-    private Integer cantidadPedida;
-    private String  observaciones;
-    private String  solicitadoPor;
+    Long   alertId;
+    String supplierEmail;
+    String supplierName;
+    String productoNombre;
+    Integer cantidadPedida;
+    String  observaciones;
+    String  solicitadoPor;
 }

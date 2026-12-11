@@ -19,13 +19,16 @@ public class CreateCliente {
     private Lugarventarepository lugarventarepository;
 
     public Cliente execute(ClienteRequest r) {
+        if (r.getTelefono() == null) {
+            throw new com.gestion.inventory.exception.ValidacionException("El teléfono o celular del cliente es obligatorio");
+        }
         LugarVenta lugarVenta = null;
         if (r.getIdLugarVenta() != null) {
             lugarVenta = lugarventarepository.findById(r.getIdLugarVenta())
                     .orElseThrow(() -> new RuntimeException("Categoría no encontrada con ID: " + r.getIdLugarVenta()));
         }
         Cliente c = new Cliente();
-        c.setNombre(r.getNombre());  // Cambiado de setName a setNombre
+        c.setNombre(r.getNombre());
         c.setApellido(r.getApellido());
         c.setGmail(r.getGmail());
         c.setTelefono(r.getTelefono());

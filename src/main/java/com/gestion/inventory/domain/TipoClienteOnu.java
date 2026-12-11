@@ -13,7 +13,6 @@ public class TipoClienteOnu {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
-
     String nombre;
     String descripcion;
     String color;

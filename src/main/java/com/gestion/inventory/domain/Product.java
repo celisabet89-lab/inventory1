@@ -1,10 +1,12 @@
 package com.gestion.inventory.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 @Getter
@@ -22,6 +24,19 @@ public class Product {
     String foto;
     BigDecimal precio;
     String codigoBarras;
+    LocalDate fechaRegistro;
+    String marca;
+    String modelo;
+    String tipoProducto;
+    BigDecimal longitud;
+    BigDecimal grosor;
+    BigDecimal costoCompra;
+    @JsonIgnore
+    @Column(columnDefinition = "LONGTEXT")
+    String proveedoresJson;
+    @JsonIgnore
+    @Column(columnDefinition = "LONGTEXT")
+    String historialPreciosJson;
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "categoria_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "productos"})
@@ -32,6 +47,9 @@ public class Product {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "productos"})
     private UnidadMedida unidadMedida;
 
-}
+    @PrePersist
+    protected void onCreate() {
+        if (fechaRegistro == null) fechaRegistro = LocalDate.now();
+    }
 
-    
+}

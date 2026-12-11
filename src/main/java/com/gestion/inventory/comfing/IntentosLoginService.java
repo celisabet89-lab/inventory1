@@ -7,10 +7,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
-/**
- * Protección contra fuerza bruta: tras 5 intentos fallidos seguidos
- * (mismo correo y misma dirección) el acceso se bloquea 15 minutos.
- */
 @Component
 public class IntentosLoginService {
 
@@ -25,7 +21,6 @@ public class IntentosLoginService {
         return (email == null ? "" : email.trim().toLowerCase()) + "|" + ip;
     }
 
-    /** Minutos que faltan para poder intentar de nuevo; 0 si no está bloqueado. */
     public long minutosDeBloqueo(String email, String ip) {
         Registro r = registros.get(clave(email, ip));
         if (r == null || r.fallos() < MAXIMO) return 0;

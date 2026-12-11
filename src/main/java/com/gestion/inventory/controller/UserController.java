@@ -9,14 +9,19 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
-@CrossOrigin(origins = "*")   // FIX: faltaba CrossOrigin
+@CrossOrigin(origins = "*")
 public class UserController {
 
-    @Autowired CreateUser createUser;
-    @Autowired DeleteUser deleteUser;
-    @Autowired GetAllUser getAllUser;
-    @Autowired GetUser getUser;
-    @Autowired UpdateUser updateUser;
+    @Autowired
+    CreateUser createUser;
+    @Autowired
+    DeleteUser deleteUser;
+    @Autowired
+    GetAllUser getAllUser;
+    @Autowired
+    GetUser getUser;
+    @Autowired
+    UpdateUser updateUser;
 
     @GetMapping
     public List<User> getAll() { return getAllUser.execute(); }

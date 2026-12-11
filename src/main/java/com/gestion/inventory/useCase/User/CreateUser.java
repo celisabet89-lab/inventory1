@@ -19,7 +19,9 @@ public class CreateUser {
     @Autowired PasswordEncoder passwordEncoder;
 
     public User execute(UserRequest r) {
-        // Buscar Rol primero
+        if (r.getTelefono() == null) {
+            throw new com.gestion.inventory.exception.ValidacionException("El teléfono o celular del usuario es obligatorio");
+        }
         Rol rol = null;
         if (r.getRolId() != null) {
             rol = rolRepository.findById(r.getRolId()).orElse(null);

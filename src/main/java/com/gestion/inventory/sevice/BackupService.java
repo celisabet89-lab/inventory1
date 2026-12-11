@@ -27,13 +27,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
-/**
- * Copias de seguridad de la base de datos (mysqldump) y pruebas de recuperación.
- *  - Copia automática programada (por defecto cada día a las 02:00) y manual.
- *  - Conserva los últimos N días.
- *  - Prueba de recuperación: restaura la copia en una base temporal, compara y la elimina.
- */
 @Service
 public class BackupService {
 
@@ -41,7 +34,6 @@ public class BackupService {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
     private static final Pattern NOMBRE_VALIDO = Pattern.compile("^inventory_\\d{8}_\\d{6}\\.sql$");
     private static final ZoneId ZONA = ZoneId.of("America/La_Paz");
-
     @Value("${backup.directorio:./backups}")            private String directorio;
     @Value("${backup.retencion-dias:14}")               private int retencionDias;
     @Value("${backup.mysqldump:mysqldump}")             private String mysqldump;
@@ -54,9 +46,6 @@ public class BackupService {
     @Autowired private JdbcTemplate jdbc;
 
     public record Copia(String nombre, long bytes, String fecha) {}
-
-    // ───────────────────────── Crear ─────────────────────────
-
     public Copia crear() throws IOException, InterruptedException {
         Path dir = Paths.get(directorio).toAbsolutePath();
         Files.createDirectories(dir);
@@ -67,11 +56,10 @@ public class BackupService {
                 "-h", host, "-u", usuario,
                 "--single-transaction", "--routines", "--triggers", "--default-character-set=utf8mb4",
                 baseDatos);
-        pb.environment().put("MYSQL_PWD", clave);          // la clave no va en la línea de comandos
+        pb.environment().put("MYSQL_PWD", clave);
         pb.redirectOutput(destino.toFile());
         Path errores = dir.resolve(nombre + ".err");
         pb.redirectError(errores.toFile());
-
         Process p = pb.start();
         if (!p.waitFor(10, TimeUnit.MINUTES)) {
             p.destroyForcibly();
@@ -89,7 +77,6 @@ public class BackupService {
         limpiarAntiguas();
         return aCopia(destino);
     }
-
     @Scheduled(cron = "${backup.cron:0 0 2 * * *}", zone = "America/La_Paz")
     public void copiaAutomatica() {
         try {
@@ -99,7 +86,6 @@ public class BackupService {
         }
     }
 
-    /** Cada domingo a las 03:30 se prueba que la última copia realmente se pueda restaurar. */
     @Scheduled(cron = "${backup.cron-prueba:0 30 3 * * SUN}", zone = "America/La_Paz")
     public void pruebaAutomatica() {
         try {
@@ -109,8 +95,6 @@ public class BackupService {
             log.error("Falló la prueba automática de recuperación: {}", e.getMessage());
         }
     }
-
-    // ───────────────────────── Listar / descargar ─────────────────────────
 
     public List<Copia> listar() throws IOException {
         Path dir = Paths.get(directorio).toAbsolutePath();
@@ -149,7 +133,6 @@ public class BackupService {
         }
     }
 
-    // ───────────────────────── Prueba de recuperación ─────────────────────────
 
     public Map<String, Object> verificar(String nombre) throws IOException, InterruptedException {
         Path copia = ruta(nombre);
@@ -221,8 +204,6 @@ public class BackupService {
         Long n = jdbc.queryForObject("SELECT COUNT(*) FROM `" + esquema + "`.`" + tabla + "`", Long.class);
         return n == null ? 0 : n;
     }
-
-    // ───────────────────────── Historial de pruebas ─────────────────────────
 
     private Path archivoPruebas() throws IOException {
         Path dir = Paths.get(directorio).toAbsolutePath();

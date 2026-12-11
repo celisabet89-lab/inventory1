@@ -11,7 +11,6 @@ public class AssignmentRequets {
     Long idOnu;
     Long idCliente;
     Long idUser;
-
     Date fecha;
     String datos;
     String fotosUrls;

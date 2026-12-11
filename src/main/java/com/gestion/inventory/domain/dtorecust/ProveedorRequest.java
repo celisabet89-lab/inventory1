@@ -6,13 +6,15 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ProveedorRequest {
-    private String empresa;
-    private String pais;
-    private String contacto;
-    private String email;
+    String empresa;
+    String pais;
+    String contacto;
+    String email;
+    String telefono;
     String ciNit;
-    private String direccion;
-    private String estado;
-    private String observaciones;
-    private Long profileId;
+    String direccion;
+    String estado;
+    String observaciones;
+    Long profileId;
+    Long idLugarVenta;
 }

@@ -3,15 +3,6 @@ package com.gestion.inventory.comfing;
 import java.util.List;
 
 import com.gestion.inventory.comfing.SesionService.Rol;
-
-/**
- * Reglas de acceso del servidor por cargo (se corresponden con las del frontend).
- *  - ADMIN     : todo.
- *  - ENCARGADO : todo, pero no puede crear/editar/eliminar usuarios ni roles, ni usar las copias de seguridad.
- *  - TECNICO   : consulta productos, stock, ONUs y materiales; registra uso/devolución/confirmación
- *                de sus materiales; recojo y mantenimiento de ONUs; registra clientes ONU.
- *  - OTRO      : solo consulta de productos, categorías y unidades de medida.
- */
 public final class AccesoPorRol {
 
     private AccesoPorRol() {}
@@ -19,7 +10,8 @@ public final class AccesoPorRol {
     private static final List<String> CONSULTA_TECNICO = List.of(
             "/api/product", "/api/categoria", "/api/unidad_medida", "/api/existing", "/api/movements",
             "/api/onu", "/api/onu-operaciones", "/api/cliente-onu", "/api/tipo-cliente-onu",
-            "/api/marca-onu", "/api/materiales-tecnico");
+            "/api/marca-onu", "/api/modelo-onu", "/api/materiales-tecnico", "/api/servicio-cliente", "/api/uso-material",
+            "/api/producto-proveedor");
 
     private static final List<String> CONSULTA_OTRO = List.of(
             "/api/product", "/api/categoria", "/api/unidad_medida");
@@ -42,18 +34,18 @@ public final class AccesoPorRol {
                 return true;
 
             case ENCARGADO:
-                if (bajo(ruta, "/api/backup")) return false;   // copias de seguridad: solo administrador
-                if (bajo(ruta, "/api/user") || bajo(ruta, "/api/rol")) return lectura; // sin gestión de usuarios
+                if (bajo(ruta, "/api/backup")) return false;
+                if (bajo(ruta, "/api/user") || bajo(ruta, "/api/rol")) return lectura;
                 return true;
 
             case TECNICO:
                 if (lectura) return bajoAlguno(ruta, CONSULTA_TECNICO);
-                // Sus materiales: confirmar, usar y devolver (PUT). No puede entregar (POST) ni anular (DELETE).
-                if (bajo(ruta, "/api/materiales-tecnico")) return m.equals("PUT");
-                // Recojo, diagnóstico y asignación a cliente.
+                if (bajo(ruta, "/api/materiales-tecnico")) {
+                    return m.equals("PUT") && !ruta.contains("/devolucion/");
+                }
                 if (bajo(ruta, "/api/onu-operaciones")) return m.equals("POST");
-                // Registrar a qué cliente se instaló.
                 if (bajo(ruta, "/api/cliente-onu")) return m.equals("POST") || m.equals("PUT") || m.equals("PATCH");
+                if (bajo(ruta, "/api/servicio-cliente")) return m.equals("POST") || m.equals("PUT");
                 return false;
 
             default:

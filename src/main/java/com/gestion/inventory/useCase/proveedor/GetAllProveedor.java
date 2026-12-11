@@ -10,8 +10,7 @@ import java.util.List;
 public class GetAllProveedor {
 
     @Autowired
-    private IProveedorService proveedorService;
-
+    IProveedorService proveedorService;
     public List<Proveedor> execute() {
         return proveedorService.getAll();
     }

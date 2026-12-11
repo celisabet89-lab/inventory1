@@ -11,26 +11,26 @@ import java.util.List;
 @RequestMapping("/api/rol")
 @CrossOrigin(origins = "*")   // BUG CORREGIDO: faltaba CrossOrigin
 public class RolController {
-    @Autowired CreateRol createRol;
-    @Autowired DeleteRol deleteRol;
-    @Autowired GetAllRol getAllRol;
-    @Autowired GetRol getRol;
-    @Autowired UpdateRol updateRol;
+    @Autowired
+    CreateRol createRol;
+    @Autowired
+    DeleteRol deleteRol;
+    @Autowired
+    GetAllRol getAllRol;
+    @Autowired
+    GetRol getRol;
+    @Autowired
+    UpdateRol updateRol;
 
     @GetMapping
     public List<Rol> getAll() { return getAllRol.execute(); }
-
     @GetMapping("/{idRol}")
     public Rol getById(@PathVariable Long idRol) { return getRol.execute(idRol); }
-
     @PostMapping
     public Rol save(@RequestBody RolRequest rolRequest) { return createRol.execute(rolRequest); }
-
     @PutMapping("/{idRol}")
     public Rol update(@PathVariable Long idRol, @RequestBody RolRequest rolRequest) {
-        return updateRol.execute(idRol, rolRequest);
-    }
-
+        return updateRol.execute(idRol, rolRequest);}
     @DeleteMapping("/{idRol}")
     public void deleteById(@PathVariable Long idRol) { deleteRol.execute(idRol); }
 }

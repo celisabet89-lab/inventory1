@@ -12,11 +12,16 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class UnidadMedidaController {
 
-    @Autowired CreateUnidadMedida  createUnidadMedida;
-    @Autowired GetUnidadMedida     getUnidadMedida;
-    @Autowired DeleteUnidadMedida  deleteUnidadMedida;
-    @Autowired GetAllUnidadMedida  getAllUnidadMedida;
-    @Autowired UpdateUnidadMedida  updateUnidadMedida;
+    @Autowired
+    CreateUnidadMedida  createUnidadMedida;
+    @Autowired
+    GetUnidadMedida     getUnidadMedida;
+    @Autowired
+    DeleteUnidadMedida  deleteUnidadMedida;
+    @Autowired
+    GetAllUnidadMedida  getAllUnidadMedida;
+    @Autowired
+    UpdateUnidadMedida  updateUnidadMedida;
 
     @GetMapping
     public List<UnidadMedida> getAll() { return getAllUnidadMedida.execute(); }

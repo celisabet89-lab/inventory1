@@ -9,8 +9,7 @@ import org.springframework.stereotype.Service;
 public class GetProveedor {
 
     @Autowired
-    private IProveedorService proveedorService;
-
+    IProveedorService proveedorService;
     public Proveedor execute(Long idProveedor) {
         Proveedor proveedor = proveedorService.getById(idProveedor);
         if (proveedor == null) {

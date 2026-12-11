@@ -12,7 +12,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Cabeceras de seguridad recomendadas por OWASP en todas las respuestas. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CabecerasSeguridadFilter extends OncePerRequestFilter {
@@ -26,7 +25,6 @@ public class CabecerasSeguridadFilter extends OncePerRequestFilter {
         res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
         res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
         if (req.getRequestURI().startsWith("/api/")) {
-            // Las respuestas de la API (usuarios, finanzas) no deben quedar en caché del navegador.
             res.setHeader("Cache-Control", "no-store");
         }
         if (req.isSecure()) {

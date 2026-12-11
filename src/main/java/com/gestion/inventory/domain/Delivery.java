@@ -14,24 +14,22 @@ public class Delivery {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idDelivery;
+    Long idDelivery;
 
-    private String codigo;          // Ej: E-00001
-    private String estado;          // PENDIENTE / EN_CAMINO / ENTREGADO / CANCELADO
-    private LocalDate fecha;
-    private String observacion;
-    private String direccionEntrega;
+    String codigo;
+    String estado;
+    LocalDate fecha;
+    String observacion;
+    String direccionEntrega;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "cliente_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer","handler"})
     private Cliente cliente;
-
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "tecnico_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer","handler"})
-    private User tecnico;           // técnico que realiza la entrega
-
+    private User tecnico;
     @OneToMany(mappedBy = "delivery", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     @JsonIgnoreProperties({"hibernateLazyInitializer","handler","delivery"})
     private List<DeliveryDetails> detalles;

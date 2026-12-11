@@ -16,26 +16,26 @@ import com.gestion.inventory.useCase.product.UpdateProduc;
 @CrossOrigin(origins = "*")
 public class ProducController {
 
-    @Autowired CreateProduct  createProduct;
-    @Autowired DeleteProduct  deleteProduct;
-    @Autowired GetProduct     getProduct;
-    @Autowired GetAllProduct  getAllProduct;
-    @Autowired UpdateProduc   updateProduc;
-
+    @Autowired
+    CreateProduct  createProduct;
+    @Autowired
+    DeleteProduct  deleteProduct;
+    @Autowired
+    GetProduct     getProduct;
+    @Autowired
+    GetAllProduct  getAllProduct;
+    @Autowired
+    UpdateProduc   updateProduc;
     @GetMapping
     public List<Product> getAll() { return getAllProduct.execute(); }
-
     @GetMapping("/{idProducto}")
     public Product getById(@PathVariable Long idProducto) { return getProduct.execute(idProducto); }
-
     @PostMapping
     public Product save(@RequestBody ProductRequest productRequest) { return createProduct.execute(productRequest); }
-
     @PutMapping("/{idProducto}")
     public Product update(@PathVariable Long idProducto, @RequestBody ProductRequest productRequest) {
         return updateProduc.execute(idProducto, productRequest);
     }
-
     @DeleteMapping("/{idProducto}")
     public void deleteById(@PathVariable Long idProducto) { deleteProduct.execute(idProducto); }
 }

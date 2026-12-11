@@ -38,7 +38,6 @@ public class PagoController {
             GetPago getPago,
             GetPagosByCodigoCompra getPagosByCodigoCompra,
             IPagoService pagoService) {
-
         this.createPago = createPago;
         this.getAllPagos = getAllPagos;
         this.getPago = getPago;
@@ -50,7 +49,6 @@ public class PagoController {
     public ResponseEntity<List<Pago>> getAll() {
         return ResponseEntity.ok(getAllPagos.execute());
     }
-
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         try {
@@ -60,7 +58,6 @@ public class PagoController {
                     .body(e.getMessage());
         }
     }
-
     @GetMapping("/compra/{codigoCompra}")
     public ResponseEntity<List<Pago>> getByCodigoCompra(
             @PathVariable String codigoCompra) {
@@ -68,7 +65,6 @@ public class PagoController {
         return ResponseEntity.ok(
                 getPagosByCodigoCompra.execute(codigoCompra));
     }
-
     @PostMapping
     public ResponseEntity<?> create(@RequestBody PagoRequest request) {
         try {
@@ -82,7 +78,20 @@ public class PagoController {
                     .body(e.getMessage());
         }
     }
-
+    @GetMapping("/{id}/comprobante")
+    public ResponseEntity<?> comprobante(@PathVariable Long id) {
+        try {
+            Pago pago = getPago.execute(id);
+            if (!pago.tieneComprobante()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Este pago no tiene comprobante");
+            }
+            return ResponseEntity.ok(Map.of(
+                    "nombre", pago.getComprobanteNombre() == null ? "comprobante" : pago.getComprobanteNombre(),
+                    "datos", pago.getComprobante()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
     @PatchMapping("/{id}/anular")
     public ResponseEntity<?> anular(
             @PathVariable Long id,

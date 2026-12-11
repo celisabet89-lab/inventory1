@@ -21,12 +21,10 @@ public class UpdateUser {
     public User execute(Long id, UserRequest r) {
         User user = userService.getById(id);
 
-        // Actualizar credenciales
         if (r.getEmail() != null) user.setEmail(r.getEmail());
         if (r.getPassword() != null && !r.getPassword().isEmpty())
             user.setPassword(passwordEncoder.encode(r.getPassword()));
 
-        // Buscar Rol
         Rol rol = user.getRol();
         if (r.getRolId() != null) {
             rol = rolRepository.findById(r.getRolId()).orElse(rol);

@@ -1,5 +1,6 @@
 package com.gestion.inventory.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +20,7 @@ public class Proveedor {
     String pais;
     String contacto;
     String email;
+    String telefono;
     String ciNit;
     String direccion;
     @Column(name = "estado")
@@ -26,6 +28,13 @@ public class Proveedor {
     String observaciones;
     @Column(name = "fecha_registro")
     LocalDate fechaRegistro;
+    @JsonIgnore
+    @Column(name = "pedidos_json", columnDefinition = "LONGTEXT")
+    String pedidosJson;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "lugar_venta_id")
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "clientes"})
+    LugarVenta lugarVenta;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_id")
     Profile profile;

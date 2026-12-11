@@ -12,10 +12,10 @@ public class MarcaOnu {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String nombre;
-
+    Long id;
+    String nombre;
     @Column(length = 255)
-    private String descripcion;
+    String descripcion;
+    @Column(length = 255)
+    String direccion;
 }

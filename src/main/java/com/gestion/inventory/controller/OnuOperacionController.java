@@ -28,7 +28,6 @@ public class OnuOperacionController {
             return error(e);
         }
     }
-
     @PostMapping("/recojo")
     public ResponseEntity<?> recojo(@RequestBody OnuOperacionRequest req) {
         try {
@@ -37,7 +36,22 @@ public class OnuOperacionController {
             return error(e);
         }
     }
-
+    @PostMapping("/transferir")
+    public ResponseEntity<?> transferir(@RequestBody OnuOperacionRequest req) {
+        try {
+            return ResponseEntity.ok(service.transferir(req));
+        } catch (IllegalArgumentException e) {
+            return error(e);
+        }
+    }
+    @PostMapping("/retirar")
+    public ResponseEntity<?> retirar(@RequestBody OnuOperacionRequest req) {
+        try {
+            return ResponseEntity.ok(service.retirar(req));
+        } catch (IllegalArgumentException e) {
+            return error(e);
+        }
+    }
     @PostMapping("/diagnostico")
     public ResponseEntity<?> diagnostico(@RequestBody OnuOperacionRequest req) {
         try {
@@ -46,7 +60,6 @@ public class OnuOperacionController {
             return error(e);
         }
     }
-
     @GetMapping("/movimientos")
     public List<OnuMovimiento> movimientos() {
         return service.movimientos();

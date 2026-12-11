@@ -29,10 +29,7 @@ public class CheckStockAlerts {
 
             int actual  = stock.getStockACtual() != null ? stock.getStockACtual() : 0;
             int minimo  = stock.getStockMinimo()  != null ? stock.getStockMinimo()  : 0;
-
-            // Solo generar alerta si stock <= mínimo
             if (actual <= minimo) {
-                // Verificar si ya existe alerta PENDIENTE para este producto
                 boolean yaExiste = alertService.getAll().stream()
                         .anyMatch(a -> a.getProduct() != null
                                 && a.getProduct().getIdProducto().equals(stock.getProduct().getIdProducto())

@@ -10,6 +10,7 @@ import com.gestion.inventory.repository.UserRepository;
 import com.gestion.inventory.sevice.IMovementsService;
 import com.gestion.inventory.sevice.IProductService;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.gestion.inventory.sevice.OnuStockService;
 import com.gestion.inventory.sevice.StockSyncService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -78,15 +79,24 @@ public class CreateMovements {
                             + ", Solicitado: "
                             + cantidad);
         }
-        int nuevoStock = tipo.equals("ENTRADA")
-                ? stockActual + cantidad
-                : stockActual - cantidad;
-        stock.setStockACtual(nuevoStock);
-        existingRepository.save(stock);
-        stockSync.resolverAlertas(stock);
-        producto.setUnidad(nuevoStock);
-        productService.save(producto);
+        boolean ingresoOnuPendiente = tipo.equals("ENTRADA") && OnuStockService.esProductoOnu(producto);
+        if (!ingresoOnuPendiente) {
+            int nuevoStock = tipo.equals("ENTRADA")
+                    ? stockActual + cantidad
+                    : stockActual - cantidad;
+            stock.setStockACtual(nuevoStock);
+            existingRepository.save(stock);
+            stockSync.resolverAlertas(stock);
+            producto.setUnidad(nuevoStock);
+            productService.save(producto);
+        }
         Movements mov = new Movements();
+        if (ingresoOnuPendiente) {
+            mov.setEstadoRegistro("PENDIENTE");
+            mov.setCantidadRegistrada(0);
+        }
+        mov.setExterno(Boolean.TRUE.equals(r.getExterno()));
+        mov.setContactoExterno(limpiar(r.getContactoExterno()));
         mov.setProduct(producto);
         mov.setCantidad(cantidad);
         mov.setTipo(tipo);

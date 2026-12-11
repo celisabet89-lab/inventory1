@@ -6,8 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
-
-/** Historial de lo que le pasa a cada ONU: asignación, recojo y diagnóstico. */
 @Getter
 @Setter
 @Entity
@@ -16,37 +14,27 @@ public class OnuMovimiento {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    /** REGISTRO | ASIGNACION | RECOJO | DIAGNOSTICO */
+    Long id;
     @Column(length = 20)
-    private String tipo;
-
-    private LocalDateTime fecha;
-
-    private String estadoAnterior;
-    private String estadoNuevo;
-
-    /** Usuario que recibe (asignación/recojo) o que diagnostica. */
-    private String usuario;
-
-    /** Cargo de quien realizó la operación (Técnico, Administrador, Encargado...). */
-    private String cargo;
-
-    /** Almacén de origen (asignación) o de destino (diagnóstico). */
-    private String almacen;
-
+    String tipo;
+    LocalDateTime fecha;
+    String estadoAnterior;
+    String estadoNuevo;
+    String usuario;
+    String cargo;
+    String almacen;
     @Column(columnDefinition = "TEXT")
-    private String detalle;
-
-    /** Fotos de evidencia de la instalación (arreglo JSON de imágenes en base64). */
+    String detalle;
     @Column(columnDefinition = "LONGTEXT")
-    private String fotos;
+    String fotos;
+    @Column(columnDefinition = "TEXT")
+    String checklist;
+    Boolean checklistCompleto;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "onu_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-    private Onu onu;
+    Onu onu;
 
     @PrePersist
     protected void onCreate() {

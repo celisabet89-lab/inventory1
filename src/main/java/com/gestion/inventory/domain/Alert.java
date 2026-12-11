@@ -15,15 +15,12 @@ public class Alert {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_alert")
-    private Long idAlert;
-
+    Long idAlert;
     String resultado;
     String descripcion;
     LocalDateTime fecha;
-
     @Enumerated(EnumType.STRING)
     AlertStatus estado = AlertStatus.PENDIENTE;
-
     Integer stockActual;
     Integer stockMinimo;
 

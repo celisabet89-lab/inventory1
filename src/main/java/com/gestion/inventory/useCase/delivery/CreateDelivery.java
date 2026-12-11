@@ -35,14 +35,8 @@ public class CreateDelivery {
 
         if (req.getTecnicoId() != null)
             userRepository.findById(req.getTecnicoId()).ifPresent(d::setTecnico);
-
-        // Guardar primero para obtener ID
         Delivery saved = deliveryService.save(d);
-
-        // Código automático: E-00001
         saved.setCodigo("E-" + String.format("%05d", saved.getIdDelivery()));
-
-        // Detalles
         if (req.getDetalles() != null && !req.getDetalles().isEmpty()) {
             List<DeliveryDetails> detalles = new ArrayList<>();
             for (var det : req.getDetalles()) {

@@ -9,12 +9,4 @@ import java.util.Optional;
 
 public interface ProveedorRepository extends JpaRepository<Proveedor, Long> {
 
-    Optional<Proveedor> findByEmpresa(String empresa);
-
-    List<Proveedor> findByEstado(String estado);
-
-    List<Proveedor> findByPais(String pais);
-
-    @Query("SELECT p FROM Proveedor p WHERE p.empresa LIKE %:search% OR p.contacto LIKE %:search% OR p.email LIKE %:search%")
-    List<Proveedor> search(@Param("search") String search);
 }

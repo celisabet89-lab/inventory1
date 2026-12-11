@@ -2,6 +2,9 @@ package com.gestion.inventory.useCase.movements;
 
 import com.gestion.inventory.domain.Existing;
 import com.gestion.inventory.domain.Movements;
+import com.gestion.inventory.domain.Pago;
+import com.gestion.inventory.repository.PagoRepository;
+import java.time.LocalDateTime;
 import com.gestion.inventory.domain.Product;
 import com.gestion.inventory.repository.ExistingRepository;
 import com.gestion.inventory.sevice.IMovementsService;
@@ -17,13 +20,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class AnularMovements {
     @Autowired
     StockSyncService stockSync;
-
     @Autowired
     IMovementsService movementsService;
     @Autowired
     ExistingRepository existingRepository;
     @Autowired
     IProductService productService;
+    @Autowired
+    PagoRepository pagoRepository;
     @Transactional
     public Movements execute(Long id) {
         Movements movimiento =
@@ -80,7 +84,9 @@ public class AnularMovements {
                         .toUpperCase()
                         : "";
         int nuevoStock;
-        if (tipo.equals("ENTRADA")) {
+        if (tipo.equals("ENTRADA") && movimiento.getEstadoRegistro() != null) {
+            nuevoStock = stockActual;
+        } else if (tipo.equals("ENTRADA")) {
             nuevoStock =
                     stockActual - cantidad;
             if (nuevoStock < 0) {
@@ -102,6 +108,37 @@ public class AnularMovements {
         producto.setUnidad(nuevoStock);
         productService.save(producto);
         movimiento.setEstadoMovimiento("ANULADO");
-        return movementsService.save(movimiento);
+        Movements guardado = movementsService.save(movimiento);
+        if (tipo.equals("ENTRADA")) {
+            anularPagosSiCompraCompletaAnulada(movimiento);
+        }
+        return guardado;
+    }
+
+    private void anularPagosSiCompraCompletaAnulada(Movements anulado) {
+        String codigo = anulado.getCodigo() == null ? "" : anulado.getCodigo().trim();
+        if (codigo.isEmpty()) {
+            return;
+        }
+        boolean quedanActivas = movementsService.getAll().stream()
+                .filter(m -> m.getCodigo() != null && m.getCodigo().trim().equalsIgnoreCase(codigo))
+                .filter(m -> m.getTipo() != null && m.getTipo().trim().equalsIgnoreCase("ENTRADA"))
+                .anyMatch(m -> m.getEstadoMovimiento() == null
+                        || m.getEstadoMovimiento().trim().isEmpty()
+                        || m.getEstadoMovimiento().equalsIgnoreCase("ACTIVO"));
+        if (quedanActivas) {
+            return;
+        }
+        for (Pago pago : pagoRepository.findByCodigoCompraOrderByFechaDesc(codigo)) {
+            boolean activo = pago.getEstado() == null
+                    || pago.getEstado().trim().isEmpty()
+                    || "ACTIVO".equalsIgnoreCase(pago.getEstado().trim());
+            if (activo) {
+                pago.setEstado("ANULADO");
+                pago.setMotivoAnulacion("Compra anulada");
+                pago.setFechaAnulacion(LocalDateTime.now());
+                pagoRepository.save(pago);
+            }
+        }
     }
 }

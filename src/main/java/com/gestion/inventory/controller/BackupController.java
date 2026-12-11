@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 
 import com.gestion.inventory.sevice.BackupService;
 
-/** Copias de seguridad: solo el administrador (lo exige AccesoPorRol). */
 @RestController
 @RequestMapping("/api/backup")
 @CrossOrigin(origins = "*")

@@ -18,8 +18,6 @@ public class UnidadMedida {
     Long idUnidad;
     String nombre;
     String abreviatura;
-
-
     @OneToMany(mappedBy = "unidadMedida", fetch = FetchType.LAZY)
     @JsonIgnoreProperties("unidadMedida")
     List<Product> productos = new ArrayList<>();

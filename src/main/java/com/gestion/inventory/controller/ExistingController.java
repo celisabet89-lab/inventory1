@@ -11,11 +11,16 @@ import java.util.List;
 @RequestMapping("/api/existing")
 @CrossOrigin(origins = "*")
 public class ExistingController {
-    @Autowired CreateExisting createExisting;
-    @Autowired GetAllExisting getAllExisting;
-    @Autowired GetExisting getExisting;
-    @Autowired DeleteExisting deleteExisting;
-    @Autowired UpdateExisting updateExisting;
+    @Autowired
+    CreateExisting createExisting;
+    @Autowired
+    GetAllExisting getAllExisting;
+    @Autowired
+    GetExisting getExisting;
+    @Autowired
+    DeleteExisting deleteExisting;
+    @Autowired
+    UpdateExisting updateExisting;
 
     @GetMapping
     public List<Existing> getAll() { return getAllExisting.execute(); }

@@ -20,12 +20,10 @@ public class AlertServiceIpm implements IAlertService {
     public Alert getById(Long id) {
         return alertRepository.findById(id).orElse(null);
     }
-
     @Override
     public void deleteById(Long id) {
         alertRepository.deleteById(id);
     }
-
     @Override
     public Alert save(Alert alert) {
         return alertRepository.save(alert);

@@ -9,11 +9,9 @@ import org.springframework.stereotype.Service;
 public class GetPago {
     @Autowired
     IPagoService pagoService;
-
     public GetPago(IPagoService pagoService) {
         this.pagoService = pagoService;
     }
-
     public Pago execute(Long id) {
         return pagoService.getById(id);
     }

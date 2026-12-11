@@ -11,11 +11,9 @@ import java.util.List;
 public class GetAllPagos {
     @Autowired
     IPagoService pagoService;
-
     public GetAllPagos(IPagoService pagoService) {
         this.pagoService = pagoService;
     }
-
     public List<Pago> execute() {
         return pagoService.getAll();
     }

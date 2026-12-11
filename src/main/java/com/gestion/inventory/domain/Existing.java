@@ -13,11 +13,9 @@ public class Existing {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long idExisting;
-
     Integer stockACtual;
     Integer stockMinimo;
-
-    @ManyToOne(fetch = FetchType.EAGER)  // FIX: EAGER para que cargue el producto
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "productId")
     @JsonIgnoreProperties({"hibernateLazyInitializer","handler"})
     private Product product;

@@ -16,17 +16,17 @@ public class Cliente {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idCliente;
-    private String nombre;
-    private String apellido;
-    private String gmail;
-    private Integer telefono;
-    private String direccion;
-    private String ci;
-    private String zona;
-    private String estado;
-    private String observaciones;
-    private LocalDate fechaRegistro;
+    Long idCliente;
+    String nombre;
+    String apellido;
+    String gmail;
+    Integer telefono;
+    String direccion;
+    String ci;
+    String zona;
+    String estado;
+    String observaciones;
+    LocalDate fechaRegistro;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "lugarVenta_id")

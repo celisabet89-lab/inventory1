@@ -12,9 +12,8 @@ public class DeliveryDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idDeliveryDetails;
-
-    private Integer cantidad;
+    Long idDeliveryDetails;
+    Integer cantidad;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "delivery_id")

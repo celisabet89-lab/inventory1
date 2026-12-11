@@ -13,7 +13,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Exige un token válido en /api/** y aplica las reglas por cargo. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class AccesoFilter extends OncePerRequestFilter {
@@ -22,7 +21,6 @@ public class AccesoFilter extends OncePerRequestFilter {
 
     private static boolean publica(String ruta) {
         return ruta.equals("/api/auth/login")
-                || ruta.equals("/api/alert/order-supplier")
                 || ruta.equals("/api/alert/check-stock");
     }
 
@@ -31,7 +29,6 @@ public class AccesoFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String ruta = req.getRequestURI();
 
-        // Solo se controla la API; las preflight de CORS pasan.
         if (!ruta.startsWith("/api/") || "OPTIONS".equalsIgnoreCase(req.getMethod()) || publica(ruta)) {
             chain.doFilter(req, res);
             return;
@@ -49,6 +46,7 @@ public class AccesoFilter extends OncePerRequestFilter {
             rechazar(res, 403, "Tu cargo no tiene permiso para esta acción.");
             return;
         }
+        req.setAttribute("usuario", s.email());
         chain.doFilter(req, res);
     }
 

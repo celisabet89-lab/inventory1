@@ -9,4 +9,6 @@ public class PagoRequest {
     BigDecimal monto;
     String formaPago;
     String observaciones;
+    String comprobante;
+    String comprobanteNombre;
 }

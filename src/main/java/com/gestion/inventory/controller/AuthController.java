@@ -52,18 +52,16 @@ public class AuthController {
 
         if (!correcta) {
             intentos.fallo(req.getEmail(), ip);
-            // Mismo mensaje exista o no el correo, para no revelar qué usuarios hay.
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, CREDENCIALES_INVALIDAS);
         }
         intentos.exito(req.getEmail(), ip);
 
-        // Contraseñas antiguas en texto plano: se cifran en el primer inicio de sesión correcto.
         if (!cifrada) {
             user.setPassword(passwordEncoder.encode(ingresada));
             userService.save(user);
         }
 
-        // La contraseña no se envía al navegador (el campo es solo de escritura).
+
         user.setToken(sesiones.abrir(user));
         return user;
     }

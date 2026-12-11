@@ -54,7 +54,6 @@ public class MarcaOnuController {
         return ResponseEntity.ok(repo.save(body));
     }
 
-    /** Al renombrar una marca, también se renombran sus ONUs y su producto para que sigan enlazados. */
     @PutMapping("/{id}")
     @Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody MarcaOnu body) {
@@ -75,9 +74,23 @@ public class MarcaOnuController {
                 p.setArticulo(nombre);
                 productos.save(p);
             });
+            for (com.gestion.inventory.domain.Product p : productos.findByMarcaIgnoreCase(anterior)) {
+                p.setMarca(nombre);
+                productos.save(p);
+            }
         }
         m.setNombre(nombre);
         m.setDescripcion(body.getDescripcion());
+        m.setDireccion(body.getDireccion());
+        return ResponseEntity.ok(repo.save(m));
+    }
+
+    @PatchMapping("/{id}/direccion")
+    public ResponseEntity<?> cambiarDireccion(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        MarcaOnu m = repo.findById(id).orElse(null);
+        if (m == null) return error("Marca no encontrada");
+        String d = body.get("direccion");
+        m.setDireccion(d == null || d.isBlank() ? null : d.trim());
         return ResponseEntity.ok(repo.save(m));
     }
 

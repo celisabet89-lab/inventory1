@@ -37,40 +37,30 @@ public class MovementsController {
 
     @GetMapping("/{idMovements}")
     public Movements getById(
-            @PathVariable Long idMovements
-    ) {
+            @PathVariable Long idMovements) {
         return getMovements.execute(idMovements);
     }
-
     @PostMapping
     public Movements save(
-            @RequestBody MovementsRequest movementsRequest
-    ) {
+            @RequestBody MovementsRequest movementsRequest) {
         return createMovements.execute(movementsRequest);
     }
-
     @PutMapping("/{idMovements}")
     public Movements update(
             @PathVariable Long idMovements,
-            @RequestBody MovementsRequest movementsRequest
-    ) {
+            @RequestBody MovementsRequest movementsRequest) {
         return updateMovements.execute(
                 idMovements,
-                movementsRequest
-        );
+                movementsRequest);
     }
-
     @PatchMapping("/{idMovements}/anular")
     public Movements anular(
-            @PathVariable Long idMovements
-    ) {
+            @PathVariable Long idMovements) {
         return anularMovements.execute(idMovements);
     }
-
     @DeleteMapping("/{idMovements}")
     public void deleteById(
-            @PathVariable Long idMovements
-    ) {
+            @PathVariable Long idMovements) {
         deleteMovements.execute(idMovements);
     }
 }

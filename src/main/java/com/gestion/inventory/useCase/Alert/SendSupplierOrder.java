@@ -26,87 +26,58 @@ public class SendSupplierOrder {
 
         if (
                 req.getSupplierEmail() == null ||
-                        req.getSupplierEmail().isBlank()
-        ) {
+                        req.getSupplierEmail().isBlank()) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Email del proveedor requerido"
-            );
+                    "Email del proveedor requerido");
         }
 
         if (
                 req.getCantidadPedida() == null ||
-                        req.getCantidadPedida() <= 0
-        ) {
-
+                        req.getCantidadPedida() <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "La cantidad debe ser mayor a 0"
-            );
+                    "La cantidad debe ser mayor a 0");
         }
-
         if (
                 req.getProductoNombre() == null ||
-                        req.getProductoNombre().isBlank()
-        ) {
-
+                        req.getProductoNombre().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "El producto es obligatorio"
-            );
+                    "El producto es obligatorio");
         }
-
         try {
-
             supplierEmailService.sendOrderEmail(req);
-
         } catch (Exception e) {
-
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     e.getMessage(),
-                    e
-            );
+                    e);
         }
-
         if (
-                req.getAlertId() != null
-        ) {
-
+                req.getAlertId() != null) {
             try {
-
                 Alert alerta =
                         alertService.getById(
-                                req.getAlertId()
-                        );
-
+                                req.getAlertId());
                 if (alerta != null) {
-
                     alerta.setEstado(
-                            Alert.AlertStatus.GESTIONADA
-                    );
-
+                            Alert.AlertStatus.GESTIONADA);
                     alertService.save(
-                            alerta
-                    );
+                            alerta);
                 }
-
             } catch (Exception e) {
-
                 System.err.println(
                         "No se pudo actualizar la alerta: " +
-                                e.getMessage()
-                );
+                                e.getMessage());
             }
         }
-
         return Map.of(
                 "success",
                 true,
                 "message",
                 "Pedido enviado correctamente a " +
-                        req.getSupplierEmail()
-        );
+                        req.getSupplierEmail());
     }
 }

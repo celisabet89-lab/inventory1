@@ -42,7 +42,7 @@ public class UpdateMovements {
                 existingRepository
                         .findByProduct(mov.getProduct())
                         .orElse(null);
-        if (stock != null) {
+        if (stock != null && mov.getEstadoRegistro() == null) {
             int stockAnterior =
                     stock.getStockACtual() != null
                             ? stock.getStockACtual()

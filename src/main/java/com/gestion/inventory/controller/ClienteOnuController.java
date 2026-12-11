@@ -18,6 +18,34 @@ public class ClienteOnuController {
     @Autowired TipoClienteOnuRepository tipos;
     @GetMapping
     public List<ClienteOnu> getAll() { return repo.findAll(); }
+    @GetMapping("/buscar")
+    public List<ClienteOnu> buscar(@RequestParam(defaultValue = "") String q) {
+        String t = norm(q);
+        if (t.isEmpty()) return List.of();
+        return repo.findAll().stream()
+                .filter(c -> norm(c.getNombre()).contains(t) || norm(c.getCi()).contains(t)
+                        || (c.getNumeroContrato() != null && String.valueOf(c.getNumeroContrato()).contains(t)))
+                .limit(15).collect(java.util.stream.Collectors.toList());
+    }
+    @GetMapping("/existe")
+    public Map<String, Object> existe(@RequestParam(required = false) String ci,
+                                      @RequestParam(required = false) Long contrato,
+                                      @RequestParam(required = false) Long excluirId) {
+        Map<String, Object> r = new java.util.LinkedHashMap<>();
+        String c = ci == null ? "" : ci.trim();
+        if (!c.isEmpty())
+            for (ClienteOnu o : repo.findByCiIgnoreCase(c))
+                if (excluirId == null || !o.getId().equals(excluirId)) { r.put("ci", o.getNombre()); break; }
+        if (contrato != null)
+            for (ClienteOnu o : repo.findAll())
+                if (contrato.equals(o.getNumeroContrato()) && (excluirId == null || !o.getId().equals(excluirId))) { r.put("contrato", o.getNombre()); break; }
+        r.put("duplicado", r.containsKey("ci") || r.containsKey("contrato"));
+        return r;
+    }
+    private static String norm(String s) {
+        if (s == null) return "";
+        return java.text.Normalizer.normalize(s.trim().toLowerCase(), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {return repo.findById(id).<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElseGet(() -> error("Cliente no encontrado"));
@@ -64,6 +92,18 @@ public class ClienteOnuController {
                     ? repo.existsByNumeroContrato(b.getNumeroContrato())
                     : repo.existsByNumeroContratoAndIdNot(b.getNumeroContrato(), idActual);
             if (repetido) return "El contrato N° " + b.getNumeroContrato() + " ya está registrado";
+        }
+        String ci = b.getCi() == null ? "" : b.getCi().trim();
+        if (!ci.isEmpty()) {
+            for (ClienteOnu o : repo.findByCiIgnoreCase(ci))
+                if (idActual == null || !o.getId().equals(idActual))
+                    return "Este cliente ya existe: el CI " + ci + " pertenece a " + o.getNombre();
+        }
+        String cel = b.getCelular() == null ? "" : b.getCelular().trim();
+        if (!cel.isEmpty()) {
+            for (ClienteOnu o : repo.findByNombreIgnoreCaseAndCelular(b.getNombre().trim(), cel))
+                if (idActual == null || !o.getId().equals(idActual))
+                    return "Este cliente ya existe: " + o.getNombre() + " con el mismo celular";
         }
         return null;
     }

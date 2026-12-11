@@ -1,6 +1,9 @@
 package com.gestion.inventory.useCase.proveedor;
 
+import com.gestion.inventory.domain.LugarVenta;
 import com.gestion.inventory.domain.Proveedor;
+import com.gestion.inventory.exception.ValidacionException;
+import com.gestion.inventory.repository.Lugarventarepository;
 import com.gestion.inventory.domain.dtorecust.ProveedorRequest;
 import com.gestion.inventory.sevice.IProveedorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,29 +15,34 @@ public class UpdateProveedor {
     @Autowired
     private IProveedorService proveedorService;
 
+    @Autowired
+    private Lugarventarepository lugarventarepository;
+
     public Proveedor execute(Long idProveedor, ProveedorRequest request) {
-        // Obtener el proveedor existente
         Proveedor proveedorUpdate = proveedorService.getById(idProveedor);
-
         if (proveedorUpdate == null) {
-            throw new IllegalArgumentException("Proveedor no encontrado con ID: " + idProveedor);
-        }
-
-        // Actualizar solo los campos que vienen en el request
+            throw new IllegalArgumentException("Proveedor no encontrado con ID: " + idProveedor);}
         if (request.getEmpresa() != null && !request.getEmpresa().trim().isEmpty()) {
-            proveedorUpdate.setEmpresa(request.getEmpresa());
-        }
-
+            proveedorUpdate.setEmpresa(request.getEmpresa());}
         if (request.getPais() != null) {
-            proveedorUpdate.setPais(request.getPais());
-        }
-
+            proveedorUpdate.setPais(request.getPais());}
         if (request.getContacto() != null && !request.getContacto().trim().isEmpty()) {
-            proveedorUpdate.setContacto(request.getContacto());
+            proveedorUpdate.setContacto(request.getContacto());}
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            proveedorUpdate.setEmail(request.getEmail());}
+        if (request.getTelefono() != null) {
+            String tel = request.getTelefono().trim();
+            boolean teniaTelefono = proveedorUpdate.getTelefono() != null && !proveedorUpdate.getTelefono().trim().isEmpty();
+            if (tel.isEmpty() && teniaTelefono) {
+                throw new ValidacionException("El teléfono o celular del proveedor es obligatorio");
+            }
+            proveedorUpdate.setTelefono(tel);
         }
 
-        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
-            proveedorUpdate.setEmail(request.getEmail());
+        if (request.getIdLugarVenta() != null) {
+            LugarVenta lv = lugarventarepository.findById(request.getIdLugarVenta())
+                    .orElseThrow(() -> new ValidacionException("Lugar de venta no encontrado"));
+            proveedorUpdate.setLugarVenta(lv);
         }
 
         if (request.getCiNit() != null && !request.getCiNit().trim().isEmpty()) {

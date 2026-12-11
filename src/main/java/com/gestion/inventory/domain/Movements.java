@@ -29,6 +29,12 @@ public class Movements {
     @Column(length = 20)
     String estadoMovimiento;
     BigDecimal total;
+    Boolean externo;
+    @Column(length = 60)
+    String contactoExterno;
+    @Column(length = 20)
+    String estadoRegistro;
+    Integer cantidadRegistrada;
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id")
     @JsonIgnoreProperties({

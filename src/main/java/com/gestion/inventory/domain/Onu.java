@@ -1,6 +1,7 @@
 package com.gestion.inventory.domain;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,6 +25,7 @@ public class Onu {
     String tipoPortador;
     String portador;
     String almacen;
+    LocalDate fechaRegistro;
 
     @ManyToOne
     @JoinColumn(name = "clienteId")
@@ -32,4 +34,31 @@ public class Onu {
     @ManyToOne
     @JoinColumn(name = "productId")
     private Product product;
+
+    @PrePersist
+    protected void onCreate() {
+        if (fechaRegistro == null) fechaRegistro = LocalDate.now();
+        aplicarAlmacenAutomatico();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        aplicarAlmacenAutomatico();
+    }
+
+    @PostLoad
+    protected void onLoad() {
+        aplicarAlmacenAutomatico();
+    }
+
+    public void aplicarAlmacenAutomatico() {
+        if (estado == null) return;
+        switch (estado.trim()) {
+            case "Disponible" -> almacen = "Almacén Principal";
+            case "Mantenimiento", "En Reparación", "Observado" -> almacen = "Almacén de Mantenimiento";
+            case "Defectuoso" -> almacen = "Almacén Defectuosos";
+            case "Asignada", "Instalado" -> almacen = null;
+            default -> { }
+        }
+    }
 }

@@ -19,4 +19,6 @@ public class OnuRequest {
     String almacen;
     String registradoPor;
     String cargoRegistro;
+    Long categoriaId;
+    String categoriaNombre;
 }

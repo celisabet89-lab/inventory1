@@ -8,10 +8,6 @@ import org.springframework.stereotype.Component;
 
 import com.gestion.inventory.domain.User;
 
-/**
- * Sesiones abiertas en memoria: token -> cargo del usuario.
- * Si se reinicia el servidor las sesiones se pierden y hay que volver a iniciar sesión.
- */
 @Component
 public class SesionService {
 

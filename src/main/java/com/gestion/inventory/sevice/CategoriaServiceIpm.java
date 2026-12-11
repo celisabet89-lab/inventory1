@@ -21,7 +21,6 @@ public class CategoriaServiceIpm implements ICategoriaServise {
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Categoría no encontrada: " + id));
     }
-
     @Override
     public Categoria save(Categoria categoria) { return repository.save(categoria); }
 

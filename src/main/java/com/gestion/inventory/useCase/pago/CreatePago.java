@@ -11,11 +11,9 @@ import org.springframework.stereotype.Service;
 public class CreatePago {
     @Autowired
     IPagoService pagoService;
-
             public CreatePago(IPagoService pagoService) {
                 this.pagoService = pagoService;
             }
-
             public Pago execute(PagoRequest request) {
                 return pagoService.registrarPago(request);
             }

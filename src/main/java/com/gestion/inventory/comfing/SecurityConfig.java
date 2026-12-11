@@ -17,7 +17,6 @@ public class SecurityConfig {
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return web -> web.ignoring().requestMatchers(
-                "/api/alert/order-supplier",
                 "/api/alert/check-stock"
         );
     }
@@ -33,7 +32,6 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll()
                 );

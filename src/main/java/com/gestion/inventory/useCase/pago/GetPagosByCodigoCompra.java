@@ -11,11 +11,9 @@ import java.util.List;
 public class GetPagosByCodigoCompra {
     @Autowired
     IPagoService pagoService;
-
             public GetPagosByCodigoCompra(IPagoService pagoService) {
                 this.pagoService = pagoService;
             }
-
             public List<Pago> execute(String codigoCompra) {
                 return pagoService.getByCodigoCompra(codigoCompra);
             }

@@ -23,8 +23,9 @@ public class OnuOperacionRequest {
     String estadoNuevo;
     String diagnostico;
     String almacen;
-    /** Fotos de evidencia (data URL JPEG/PNG), solo al instalar en un cliente. */
     List<String> fotos;
+    String checklist;
+    String observacionChecklist;
     @Getter
     @Setter
     public static class Item {

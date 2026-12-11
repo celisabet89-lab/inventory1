@@ -21,4 +21,6 @@ public class MovementsRequest {
     String formaPago;
     String estadoPago;
     BigDecimal total;
+    Boolean externo;
+    String contactoExterno;
 }

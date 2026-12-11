@@ -16,7 +16,7 @@ public class PrecioVenta {
 
     private Double precioCompra;
     private Double precioVenta;
-    private Double margenGanancia;  // porcentaje
+    private Double margenGanancia;
     private LocalDate fechaVigencia;
     private String  observacion;
 

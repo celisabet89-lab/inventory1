@@ -24,7 +24,6 @@ public class CreateAssignment {
     IOnuservice onuService;
     @Autowired
     IClienteService clienteService;
-
     @Autowired
     IUserService userService;
 
@@ -38,14 +37,12 @@ public class CreateAssignment {
         Cliente cliente = validarYObtenerCliente(request.getIdCliente());
         User tecnico = validarYObtenerTecnico(request.getIdUser());
 
-        // VALIDACIÓN 4: ONU no debe estar ya asignada
         if (onu.getEstado() != null && onu.getEstado().equals("ASIGNADA")) {
             throw new IllegalStateException(
                     "La ONU ya está asignada. Serial: " + onu.getSerial()
             );
         }
 
-        // Crear la asignación
         Assignment assignment = new Assignment();
         assignment.setFecha(request.getFecha());
         assignment.setDatos(request.getDatos());
@@ -56,7 +53,6 @@ public class CreateAssignment {
         assignment.setCliente(cliente);
         assignment.setUser(tecnico);
 
-        // Actualizar estado de la ONU
         onu.setEstado("ASIGNADA");
         onu.setCliente(cliente);
         onuService.save(onu);
@@ -79,14 +75,7 @@ public class CreateAssignment {
         }
     }
 
-    /**
-     * CUMPLE OBJETIVO 4: Protocolo obligatorio de documentación
-     * - Fotos obligatorias
-     * - Checklist obligatorio
-     * - Items del checklist mínimos
-     */
     private void validarProtocoloDocumentacion(AssignmentRequets request) {
-        // Validar fotos (mínimo 2: antes y después)
         if (!StringUtils.hasText(request.getFotosUrls())) {
             throw new IllegalArgumentException(
                     "DOCUMENTACIÓN OBLIGATORIA: Se requieren al menos 2 fotos " +
@@ -102,7 +91,6 @@ public class CreateAssignment {
             );
         }
 
-        // Validar checklist
         if (!StringUtils.hasText(request.getItemsChecklist())) {
             throw new IllegalArgumentException(
                     "DOCUMENTACIÓN OBLIGATORIA: El checklist es requerido"
@@ -118,7 +106,6 @@ public class CreateAssignment {
             );
         }
 
-        // Validar que el checklist esté marcado como completado
         if (request.getChecklistCompletado() == null || !request.getChecklistCompletado()) {
             throw new IllegalArgumentException(
                     "DOCUMENTACIÓN OBLIGATORIA: El checklist debe estar completado " +
