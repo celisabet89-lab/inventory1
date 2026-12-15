@@ -1,47 +1,51 @@
 package com.gestion.inventory.useCase.cliente;
 
-import com.gestion.inventory.domain.Categoria;
+import java.time.LocalDate;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.gestion.inventory.domain.Cliente;
 import com.gestion.inventory.domain.LugarVenta;
 import com.gestion.inventory.domain.dtorecust.ClienteRequest;
 import com.gestion.inventory.repository.Lugarventarepository;
 import com.gestion.inventory.sevice.IClienteService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import java.time.LocalDate;
+import com.gestion.inventory.sevice.ValidadorClienteDuplicado;
 
 @Service
 public class CreateCliente {
-    @Autowired
-    private IClienteService clienteService;
 
-    @Autowired
-    private Lugarventarepository lugarventarepository;
+    @Autowired private IClienteService clienteService;
+    @Autowired private Lugarventarepository lugarventarepository;
+    @Autowired private ValidadorClienteDuplicado validadorDuplicados;
 
-    public Cliente execute(ClienteRequest r) {
-        if (r.getTelefono() == null) {
-            throw new com.gestion.inventory.exception.ValidacionException("El teléfono o celular del cliente es obligatorio");
+    public Cliente execute(ClienteRequest request) {
+        if (request.getTelefono() == null) {
+            throw new com.gestion.inventory.exception.ValidacionException(
+                    "El teléfono o celular del cliente es obligatorio");
         }
+
         LugarVenta lugarVenta = null;
-        if (r.getIdLugarVenta() != null) {
-            lugarVenta = lugarventarepository.findById(r.getIdLugarVenta())
-                    .orElseThrow(() -> new RuntimeException("Categoría no encontrada con ID: " + r.getIdLugarVenta()));
+        if (request.getIdLugarVenta() != null) {
+            lugarVenta = lugarventarepository.findById(request.getIdLugarVenta())
+                    .orElseThrow(() -> new RuntimeException(
+                            "Lugar de venta no encontrado con ID: " + request.getIdLugarVenta()));
         }
-        Cliente c = new Cliente();
-        c.setNombre(r.getNombre());
-        c.setApellido(r.getApellido());
-        c.setGmail(r.getGmail());
-        c.setTelefono(r.getTelefono());
-        c.setDireccion(r.getDireccion());
-        c.setCi(r.getCi());
-        c.setZona(r.getZona());
-        c.setEstado(r.getEstado() != null ? r.getEstado() : "ACTIVO");
-        c.setObservaciones(r.getObservaciones());
-        c.setFechaRegistro(LocalDate.now());
-        c.setLugarVenta(lugarVenta);
 
+        Cliente cliente = new Cliente();
+        cliente.setNombre(request.getNombre());
+        cliente.setApellido(request.getApellido());
+        cliente.setGmail(request.getGmail());
+        cliente.setTelefono(request.getTelefono());
+        cliente.setDireccion(request.getDireccion());
+        cliente.setCi(request.getCi());
+        cliente.setZona(request.getZona());
+        cliente.setEstado(request.getEstado() != null ? request.getEstado() : "ACTIVO");
+        cliente.setObservaciones(request.getObservaciones());
+        cliente.setFechaRegistro(LocalDate.now());
+        cliente.setLugarVenta(lugarVenta);
 
-
-        return clienteService.save(c);
+        validadorDuplicados.validar(cliente, null);
+        return clienteService.save(cliente);
     }
 }
