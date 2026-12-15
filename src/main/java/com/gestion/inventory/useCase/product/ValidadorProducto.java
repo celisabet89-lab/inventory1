@@ -13,4 +13,7 @@ final class ValidadorProducto {
         String a = u.getAbreviatura() == null ? "" : u.getAbreviatura().trim().toLowerCase();
         return n.startsWith("metro") || n.equals("m") || a.equals("m") || a.equals("mt") || a.equals("mts");
     }
+
+    static void validar(String marca, String tipo, BigDecimal longitud, BigDecimal grosor, UnidadMedida unidad) {
+    }
 }

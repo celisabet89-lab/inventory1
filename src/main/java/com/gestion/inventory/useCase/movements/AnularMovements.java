@@ -84,7 +84,10 @@ public class AnularMovements {
                         .toUpperCase()
                         : "";
         int nuevoStock;
-        if (tipo.equals("ENTRADA") && movimiento.getEstadoRegistro() != null) {
+        if (tipo.equals("ENTRADA")
+                && (movimiento.getEstadoRegistro() != null
+                || com.gestion.inventory.sevice.OnuStockService.esProductoOnu(producto))) {
+            // Compra de ONUs: su stock lo dan las ONUs registradas, no la compra.
             nuevoStock = stockActual;
         } else if (tipo.equals("ENTRADA")) {
             nuevoStock =
@@ -115,6 +118,10 @@ public class AnularMovements {
         return guardado;
     }
 
+    /**
+     * Si ya no queda ninguna línea activa de la compra, sus pagos activos se anulan
+     * para que no cuenten como dinero pagado por una compra que no existe.
+     */
     private void anularPagosSiCompraCompletaAnulada(Movements anulado) {
         String codigo = anulado.getCodigo() == null ? "" : anulado.getCodigo().trim();
         if (codigo.isEmpty()) {

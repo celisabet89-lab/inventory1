@@ -20,12 +20,6 @@ public class ProductRequest {
     String foto;
     BigDecimal precio;
     String codigoBarras;
-    String marca;
-    String modelo;
-    String tipoProducto;
-    BigDecimal longitud;
-    BigDecimal grosor;
-    BigDecimal costoCompra;
     Long categoria;
     Long unidadMedida;
 

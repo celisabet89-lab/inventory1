@@ -53,7 +53,6 @@ public class MarcaOnuController {
         body.setNombre(nombre);
         return ResponseEntity.ok(repo.save(body));
     }
-
     @PutMapping("/{id}")
     @Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody MarcaOnu body) {
@@ -74,10 +73,6 @@ public class MarcaOnuController {
                 p.setArticulo(nombre);
                 productos.save(p);
             });
-            for (com.gestion.inventory.domain.Product p : productos.findByMarcaIgnoreCase(anterior)) {
-                p.setMarca(nombre);
-                productos.save(p);
-            }
         }
         m.setNombre(nombre);
         m.setDescripcion(body.getDescripcion());

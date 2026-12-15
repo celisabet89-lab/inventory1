@@ -24,6 +24,7 @@ public class CreateExisting {
         if (r.getProductId() != null) {
             Product product = productService.getById(r.getProductId());
             existing.setProduct(product);
+            if (com.gestion.inventory.sevice.OnuStockService.esProductoOnu(product)) existing.setStockACtual(0);
         }
         Existing guardado = existingService.save(existing);
         stockSync.desdeStock(guardado);

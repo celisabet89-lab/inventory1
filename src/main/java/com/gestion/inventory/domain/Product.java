@@ -25,12 +25,6 @@ public class Product {
     BigDecimal precio;
     String codigoBarras;
     LocalDate fechaRegistro;
-    String marca;
-    String modelo;
-    String tipoProducto;
-    BigDecimal longitud;
-    BigDecimal grosor;
-    BigDecimal costoCompra;
     @JsonIgnore
     @Column(columnDefinition = "LONGTEXT")
     String proveedoresJson;
@@ -53,3 +47,4 @@ public class Product {
     }
 
 }
+

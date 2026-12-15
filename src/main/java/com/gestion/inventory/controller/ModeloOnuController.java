@@ -92,6 +92,7 @@ public class ModeloOnuController {
         m.setDescripcion(body.getDescripcion());
         m.setMarca(marca);
         ModeloOnu guardado = repo.save(m);
+        productos.findFirstByArticuloIgnoreCase(com.gestion.inventory.sevice.OnuStockService.nombreProducto(marca.getNombre(), nombre));
         return ResponseEntity.ok(guardado);
     }
 

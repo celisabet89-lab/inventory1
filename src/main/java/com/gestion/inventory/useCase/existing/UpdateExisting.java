@@ -17,7 +17,8 @@ public class UpdateExisting {
     @org.springframework.transaction.annotation.Transactional
     public Existing execute(Long id, ExistingRequest existingRequest){
         Existing existingUpdate= existingService.getById(id);
-        existingUpdate.setStockACtual(existingRequest.getStockACtual());
+        if (!com.gestion.inventory.sevice.OnuStockService.esProductoOnu(existingUpdate.getProduct()))
+            existingUpdate.setStockACtual(existingRequest.getStockACtual());
         existingUpdate.setStockMinimo(existingRequest.getStockMinimo());
         Existing guardado = existingService.save(existingUpdate);
         stockSync.desdeStock(guardado);

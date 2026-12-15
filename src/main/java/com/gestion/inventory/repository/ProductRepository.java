@@ -6,5 +6,4 @@ import com.gestion.inventory.domain.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Long>{
     java.util.Optional<Product> findFirstByArticuloIgnoreCase(String articulo);
-    java.util.List<Product> findByMarcaIgnoreCase(String marca);
 }

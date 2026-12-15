@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class CreateProduct {
+
     @Autowired
     ProductRepository productRepository;
     @Autowired
@@ -36,16 +37,11 @@ public class CreateProduct {
             categoria = categoriaRepository.findById(request.getCategoria())
                     .orElseThrow(() -> new RuntimeException("Categoría no encontrada con ID: " + request.getCategoria()));
         }
-
         UnidadMedida unidadMedida = null;
         if (request.getUnidadMedida() != null) {
             unidadMedida = unidadMedidaRepository.findById(request.getUnidadMedida())
                     .orElseThrow(() -> new RuntimeException("Unidad de medida no encontrada con ID: " + request.getUnidadMedida()));
         }
-
-        ValidadorProducto.validar(request.getMarca(), request.getTipoProducto(),
-                request.getLongitud(), request.getGrosor(), unidadMedida);
-
         Product product = new Product();
         product.setArticulo(request.getArticulo());
         product.setDescripcion(request.getDescripcion());
@@ -53,17 +49,11 @@ public class CreateProduct {
         product.setFoto(request.getFoto());
         product.setPrecio(request.getPrecio());
         product.setCodigoBarras(request.getCodigoBarras());
-        product.setMarca(request.getMarca().trim());
-        product.setTipoProducto(request.getTipoProducto().trim());
-        product.setLongitud(request.getLongitud());
-        product.setGrosor(request.getGrosor());
-        product.setCostoCompra(request.getCostoCompra());
         product.setCategoria(categoria);
         product.setUnidadMedida(unidadMedida);
 
         Product guardado = productRepository.save(product);
         stockSync.desdeProducto(guardado);
-        historial.registrar(guardado, null, "COSTO", null, guardado.getCostoCompra());
         historial.registrar(guardado, null, "VENTA", null, guardado.getPrecio());
         return guardado;
     }

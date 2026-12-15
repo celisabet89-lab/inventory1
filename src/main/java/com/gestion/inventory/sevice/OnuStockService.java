@@ -37,14 +37,14 @@ public class OnuStockService {
     private String limpiar(String s) {
         return s == null ? "" : s.trim();
     }
-
     public static boolean esProductoOnu(Product p) {
         if (p == null) return false;
-        if (p.getTipoProducto() != null && p.getTipoProducto().trim().equalsIgnoreCase("ONU")) return true;
         String cat = p.getCategoria() == null || p.getCategoria().getNombre() == null ? "" : p.getCategoria().getNombre().trim();
-        return cat.equalsIgnoreCase("ONU") || cat.equalsIgnoreCase(CATEGORIA);
+        return categoriaEsOnu(cat);
     }
-
+    public static boolean categoriaEsOnu(String nombre) {
+        return nombre != null && nombre.trim().toLowerCase().contains("onu");
+    }
     private void resolverPendiente(Product p) {
         if (p == null) return;
         for (Movements m : movementsRepository.findByProductAndTipoAndEstadoRegistroOrderByFechaAsc(p, "ENTRADA", "PENDIENTE")) {
@@ -104,13 +104,9 @@ public class OnuStockService {
             stockSync.desdeProducto(productRepository.save(p));
         });
     }
-
     public static String nombreProducto(String marca, String modelo) {
-        String m = marca == null ? "" : marca.trim();
-        String d = modelo == null ? "" : modelo.trim();
-        return (m + " " + d).trim();
+        return marca == null ? "" : marca.trim();
     }
-
     public ModeloOnu asegurarModelo(String marca, String modelo) {
         String mc = limpiar(marca);
         String md = limpiar(modelo);
@@ -127,7 +123,6 @@ public class OnuStockService {
             return modeloRepository.save(nuevo);
         });
     }
-
     private Categoria categoriaDe(Long categoriaId, String categoriaNombre) {
         if (categoriaId != null) {
             Categoria c = categoriaRepository.findById(categoriaId).orElse(null);
@@ -148,7 +143,6 @@ public class OnuStockService {
         c.setNombre("ONU");
         return categoriaRepository.save(c);
     }
-
     public Product productoDe(Onu onu, Long categoriaId, String categoriaNombre) {
         String nombre = nombreProducto(onu.getMarca(), onu.getModelo());
         if (nombre.isEmpty()) return null;
@@ -157,18 +151,11 @@ public class OnuStockService {
         if (p == null) {
             p = new Product();
             p.setArticulo(nombre);
-            p.setDescripcion(nombre + " (ONU)");
+            p.setDescripcion(nombre);
             p.setUnidad(0);
             p.setPrecio(BigDecimal.ZERO);
-            p.setMarca(limpiar(onu.getMarca()));
-            p.setModelo(limpiar(onu.getModelo()));
-            p.setTipoProducto("ONU");
             p.setCategoria(categoriaDe(categoriaId, categoriaNombre));
             p.setUnidadMedida(unidad());
-        } else {
-            if (p.getMarca() == null || p.getMarca().isBlank()) p.setMarca(limpiar(onu.getMarca()));
-            if (p.getModelo() == null || p.getModelo().isBlank()) p.setModelo(limpiar(onu.getModelo()));
-            if (p.getTipoProducto() == null || p.getTipoProducto().isBlank()) p.setTipoProducto("ONU");
         }
         return productRepository.save(p);
     }
@@ -184,7 +171,6 @@ public class OnuStockService {
     }
 
     public Product sumar(Onu onu) { return sumar(onu, null, null); }
-
     public Product asegurar(Onu onu, Long categoriaId, String categoriaNombre) {
         Product p = productoDe(onu, categoriaId, categoriaNombre);
         if (p != null) stockSync.desdeProducto(p);
@@ -192,7 +178,6 @@ public class OnuStockService {
     }
 
     public Product asegurar(Onu onu) { return asegurar(onu, null, null); }
-
     public void restar(Onu onu) {
         Product p = onu.getProduct();
         if (p == null) p = productRepository.findFirstByArticuloIgnoreCase(nombreProducto(onu.getMarca(), onu.getModelo())).orElse(null);
