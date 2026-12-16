@@ -16,21 +16,20 @@ import com.gestion.inventory.domain.UsoMaterial;
 import com.gestion.inventory.repository.ProductRepository;
 import com.gestion.inventory.domain.AsignacionMaterial;
 import com.gestion.inventory.repository.AsignacionMaterialRepository;
-
 @RestController
 @RequestMapping("/api/uso-material")
 @CrossOrigin(origins = "*")
 public class UsoMaterialController {
+
     @Autowired AsignacionMaterialRepository repo;
     @Autowired ProductRepository productos;
 
     @GetMapping
-    public List<Map<String, Object>> listar(
-        @RequestParam(required = false) Long tecnicoId,
-        @RequestParam(required = false) Long clienteId,
-        @RequestParam(required = false) String tipo,
-        @RequestParam(required = false) String desde,
-        @RequestParam(required = false) String hasta) {
+    public List<Map<String, Object>> listar(@RequestParam(required = false) Long tecnicoId,
+                                            @RequestParam(required = false) Long clienteId,
+                                            @RequestParam(required = false) String tipo,
+                                            @RequestParam(required = false) String desde,
+                                            @RequestParam(required = false) String hasta) {
         LocalDate d = fecha(desde), h = fecha(hasta);
         String t = tipo == null ? "" : tipo.trim().toUpperCase();
         List<UsoMaterial> todos = new ArrayList<>();
@@ -45,7 +44,6 @@ public class UsoMaterialController {
                 .map(this::aContrato)
                 .collect(Collectors.toList());
     }
-
     private Map<String, Object> aContrato(UsoMaterial u) {
         Map<String, Object> prod = new LinkedHashMap<>();
         prod.put("idProducto", u.getProductoId());
@@ -66,12 +64,15 @@ public class UsoMaterialController {
         m.put("tipo", u.getTipo());
         m.put("clienteId", u.getClienteId());
         m.put("clienteNombre", u.getClienteNombre());
+        m.put("zona", u.getZona());
         m.put("clienteCi", u.getClienteCi());
         m.put("numeroContrato", u.getClienteContrato());
         m.put("fechaHora", u.getFechaHora());
         m.put("detalle", u.getDetalle());
         return m;
     }
+
+
     private LocalDate fecha(String s) {
         try { return s == null || s.isBlank() ? null : LocalDate.parse(s.trim()); } catch (Exception e) { return null; }
     }

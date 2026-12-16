@@ -20,6 +20,7 @@ public class UsoMaterial {
     String clienteNombre;
     String clienteCi;
     Long clienteContrato;
+    String zona;
     LocalDateTime fechaHora;
     String detalle;
 }

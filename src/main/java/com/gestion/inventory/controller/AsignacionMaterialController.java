@@ -28,22 +28,21 @@ import com.gestion.inventory.sevice.StockSyncService;
 @RequestMapping("/api/materiales-tecnico")
 @CrossOrigin(origins = "*")
 public class AsignacionMaterialController {
+
     static final long ID_BASE = 100000L;
+
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    @Autowired
-    AsignacionMaterialRepository repo;
-    @Autowired
-    ProductRepository productos;
-    @Autowired
-    StockSyncService stockSync;
-    @Autowired
-    ClienteOnuRepository clientes;
-    @Autowired
-    MovementsRepository movimientos;
+
+    @Autowired AsignacionMaterialRepository repo;
+    @Autowired ProductRepository productos;
+    @Autowired StockSyncService stockSync;
+    @Autowired ClienteOnuRepository clientes;
+    @Autowired MovementsRepository movimientos;
 
     @GetMapping
     public List<AsignacionMaterial> getAll(@RequestParam(required = false) Long tecnicoId) {
-        return tecnicoId == null ? repo.findAllByOrderByFechaDesc() : repo.findByTecnicoIdOrderByFechaDesc(tecnicoId);}
+        return tecnicoId == null ? repo.findAllByOrderByFechaDesc() : repo.findByTecnicoIdOrderByFechaDesc(tecnicoId);
+    }
 
     @PostMapping
     @Transactional
@@ -55,14 +54,17 @@ public class AsignacionMaterialController {
         if (tecnicoId == null || tecnicoNombre.isEmpty()) return error("Seleccione el técnico");
         if (productoId == null) return error("Seleccione el material");
         if (cant == null || cant <= 0) return error("La cantidad debe ser mayor a 0");
+
         Product p = productos.findById(productoId).orElse(null);
         if (p == null) return error("Material no encontrado");
         int disponible = p.getUnidad() == null ? 0 : p.getUnidad();
         if (cant > disponible)
             return error("Stock insuficiente de " + p.getArticulo() + ": hay " + disponible + " y se piden " + cant);
+
         p.setUnidad(disponible - cant.intValue());
         productos.save(p);
         stockSync.desdeProducto(p);
+
         AsignacionMaterial a = new AsignacionMaterial();
         a.setTecnicoId(tecnicoId);
         a.setTecnicoNombre(tecnicoNombre);
@@ -102,17 +104,26 @@ public class AsignacionMaterialController {
         if (cant == null || cant <= 0) return error("La cantidad debe ser mayor a 0");
         if (cant > a.getPendiente()) return error("El técnico solo tiene " + a.getPendiente() + " pendiente(s)");
         String tipo = texto(body.get("tipo")).toUpperCase();
-        if (!tipo.equals("INSTALACION") && !tipo.equals("MANTENIMIENTO"))
-            return error("Indique si es Instalación o Mantenimiento");
-        Long clienteId = numero(body.get("clienteId"));
-        if (clienteId == null) return error("Seleccione el cliente");
-        ClienteOnu c = clientes.findById(clienteId).orElse(null);
-        if (c == null) return error("Cliente no encontrado");
+        if (!tipo.equals("INSTALACION") && !tipo.equals("MANTENIMIENTO") && !tipo.equals("OTROS"))
+            return error("Indique si es Instalación, Mantenimiento u Otros");
+        boolean otros = tipo.equals("OTROS");
+        String zona = texto(body.get("zona"));
+        ClienteOnu c = null;
+        if (otros) {
+            if (zona.isEmpty()) return error("Indique la zona donde se usó el material");
+        } else {
+            Long clienteId = numero(body.get("clienteId"));
+            if (clienteId == null) return error("Seleccione el cliente");
+            c = clientes.findById(clienteId).orElse(null);
+            if (c == null) return error("Cliente no encontrado");
+        }
+        String etiqueta = tipo.equals("INSTALACION") ? "Instalación" : otros ? "Otros" : "Mantenimiento";
+        String destino = otros ? "zona " + zona : "cliente " + c.getNombre();
 
         a.setCantidadUsada(a.getCantidadUsada() + cant.intValue());
         String detalle = texto(body.get("detalle"));
-        agregar(a, "Usado " + cant + " · " + (tipo.equals("INSTALACION") ? "Instalación" : "Mantenimiento")
-                + " · " + c.getNombre() + (detalle.isEmpty() ? "" : " · " + detalle));
+        agregar(a, "Usado " + cant + " · " + etiqueta
+                + " · " + (otros ? "Zona " + zona : c.getNombre()) + (detalle.isEmpty() ? "" : " · " + detalle));
 
         UsoMaterial u = new UsoMaterial();
         u.setAsignacionId(a.getId());
@@ -124,10 +135,13 @@ public class AsignacionMaterialController {
         }
         u.setCantidad(cant.intValue());
         u.setTipo(tipo);
-        u.setClienteId(c.getId());
-        u.setClienteNombre(c.getNombre());
-        u.setClienteCi(c.getCi());
-        u.setClienteContrato(c.getNumeroContrato());
+        if (c != null) {
+            u.setClienteId(c.getId());
+            u.setClienteNombre(c.getNombre());
+            u.setClienteCi(c.getCi());
+            u.setClienteContrato(c.getNumeroContrato());
+        }
+        u.setZona(otros ? zona : null);
         u.setDetalle(detalle);
         List<UsoMaterial> lu = a.getUsos();
         u.setId(a.getId() * ID_BASE + lu.size() + 1);
@@ -135,8 +149,7 @@ public class AsignacionMaterialController {
         lu.add(u);
         a.setUsos(lu);
 
-        mov(a.getProducto(), cant.intValue(), "USO_TECNICO", a.getTecnicoNombre(),
-                (tipo.equals("INSTALACION") ? "Instalación" : "Mantenimiento") + " · cliente " + c.getNombre());
+        mov(a.getProducto(), cant.intValue(), "USO_TECNICO", a.getTecnicoNombre(), etiqueta + " · " + destino);
         return ResponseEntity.ok(repo.save(cerrarSiCorresponde(a)));
     }
 
@@ -317,16 +330,12 @@ public class AsignacionMaterialController {
         m.setObservaciones(obs);
         movimientos.save(m);
     }
-
     private String linea(String t) { return LocalDateTime.now().format(FMT) + " — " + t; }
-
     private Long numero(Object o) {
         if (o == null) return null;
         try { return Long.valueOf(String.valueOf(o).trim().split("\\.")[0]); } catch (Exception e) { return null; }
     }
-
     private String texto(Object o) { return o == null ? "" : String.valueOf(o).trim(); }
-
     private ResponseEntity<?> error(String msg) {
         return ResponseEntity.badRequest().body(Map.of("message", msg));
     }
