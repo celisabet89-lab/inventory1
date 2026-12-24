@@ -30,16 +30,12 @@ public class PedidoProveedorController {
     private static final Object LOCK = new Object();
     private static final TypeReference<List<Map<String, Object>>> LISTA = new TypeReference<>() {};
 
-    @Autowired
-    ProveedorRepository proveedores;
-    @Autowired
-    ProductRepository productos;
-    @Autowired
-    CreateMovements createMovements;
-    @Autowired
-    ProductoProveedorService precios;
-    @Autowired
-    ObjectMapper mapper;
+    @Autowired ProveedorRepository proveedores;
+    @Autowired ProductRepository productos;
+    @Autowired CreateMovements createMovements;
+    @Autowired ProductoProveedorService precios;
+    @Autowired ObjectMapper mapper;
+
 
     private List<Map<String, Object>> leer(Proveedor p) {
         String json = p.getPedidosJson();
@@ -103,6 +99,8 @@ public class PedidoProveedorController {
         v.put("fechaEnvio", ped.get("fechaEnvio"));
         v.put("fechaRecepcion", ped.get("fechaRecepcion"));
         v.put("recibidoPor", ped.get("recibidoPor"));
+        v.put("registradoCompra", Boolean.TRUE.equals(ped.get("registradoCompra")));
+        v.put("fechaCompra", ped.get("fechaCompra"));
         v.put("observaciones", ped.get("observaciones"));
         List<Map<String, Object>> items = new ArrayList<>();
         Object raw = ped.get("items");
@@ -125,6 +123,7 @@ public class PedidoProveedorController {
         return v;
     }
 
+
     @GetMapping
     public List<Map<String, Object>> listar(@RequestParam(required = false) String estado) {
         String filtro = (estado == null || estado.isBlank()) ? null : estado.trim().toUpperCase();
@@ -137,6 +136,7 @@ public class PedidoProveedorController {
         salida.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("fecha"))).reversed());
         return salida;
     }
+
     @PostMapping
     @Transactional
     @SuppressWarnings("unchecked")
@@ -209,7 +209,6 @@ public class PedidoProveedorController {
             return ResponseEntity.ok(vista(h.proveedor(), h.pedido()));
         }
     }
-
     @PutMapping("/{id}/recibir")
     @Transactional
     @SuppressWarnings("unchecked")
@@ -250,26 +249,49 @@ public class PedidoProveedorController {
             }
             if (total == 0) return error("Indica al menos una cantidad recibida mayor a cero.");
 
-            String empresa = h.proveedor().getEmpresa();
             for (int i = 0; i < items.size(); i++) {
                 Map<String, Object> it = items.get(i);
                 it.put("cantidadRecibida", cants[i]);
                 it.put("precioCompra", precs[i]);
-                if (cants[i] > 0) {
-                    MovementsRequest m = new MovementsRequest();
-                    m.setIdProducto(num(it.get("productoId")).longValue());
-                    m.setCantidad(cants[i]);
-                    m.setTipo("ENTRADA");
-                    m.setResponsable(quien);
-                    m.setObservaciones("Recepción de proveedor — Pedido #" + p.get("id") + " (" + empresa + ")");
-                    m.setCodigo("PED-" + p.get("id"));
-                    if (precs[i] != null) m.setTotal(precs[i].multiply(BigDecimal.valueOf(cants[i])));
-                    createMovements.execute(m);
-                }
             }
+            p.put("registradoCompra", false);
             p.put("estado", "ENTREGADO");
             p.put("fechaRecepcion", LocalDateTime.now().toString());
             p.put("recibidoPor", quien);
+            guardar(h.proveedor(), h.lista());
+            return ResponseEntity.ok(vista(h.proveedor(), p));
+        }
+    }
+
+    @PutMapping("/{id}/registrar-compra")
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> registrarCompra(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        synchronized (LOCK) {
+            Hallado h = buscar(id);
+            if (h == null) return error("Pedido no encontrado.");
+            Map<String, Object> p = h.pedido();
+            if (!"ENTREGADO".equals(p.get("estado"))) return error("Primero confirma la llegada del pedido.");
+            if (Boolean.TRUE.equals(p.get("registradoCompra"))) return error("Este pedido ya fue registrado en compras.");
+            String quien = body.get("responsable") == null ? "Sistema" : String.valueOf(body.get("responsable"));
+            String empresa = h.proveedor().getEmpresa();
+            List<Map<String, Object>> items = (List<Map<String, Object>>) p.get("items");
+            for (Map<String, Object> it : items) {
+                int cant = num(it.get("cantidadRecibida")).intValue();
+                if (cant <= 0) continue;
+                BigDecimal precio = dec(it.get("precioCompra"));
+                MovementsRequest m = new MovementsRequest();
+                m.setIdProducto(num(it.get("productoId")).longValue());
+                m.setCantidad(cant);
+                m.setTipo("ENTRADA");
+                m.setResponsable(quien);
+                m.setObservaciones("Compra por pedido #" + p.get("id") + " (" + empresa + ")");
+                m.setCodigo("PED-" + p.get("id"));
+                if (precio != null) m.setTotal(precio.multiply(BigDecimal.valueOf(cant)));
+                createMovements.execute(m);
+            }
+            p.put("registradoCompra", true);
+            p.put("fechaCompra", LocalDateTime.now().toString());
             guardar(h.proveedor(), h.lista());
             return ResponseEntity.ok(vista(h.proveedor(), p));
         }

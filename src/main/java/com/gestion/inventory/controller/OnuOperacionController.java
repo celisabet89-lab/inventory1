@@ -13,13 +13,10 @@ import java.util.Map;
 @RequestMapping("/api/onu-operaciones")
 @CrossOrigin(origins = "*")
 public class OnuOperacionController {
-
-    private final OnuOperacionService service;
-
+    OnuOperacionService service;
     public OnuOperacionController(OnuOperacionService service) {
         this.service = service;
     }
-
     @PostMapping("/asignar")
     public ResponseEntity<?> asignar(@RequestBody OnuOperacionRequest req) {
         try {
@@ -36,6 +33,16 @@ public class OnuOperacionController {
             return error(e);
         }
     }
+
+    @PostMapping("/recojo/confirmar")
+    public ResponseEntity<?> confirmarRecojo(@RequestBody OnuOperacionRequest req) {
+        try {
+            return ResponseEntity.ok(service.confirmarRecojo(req));
+        } catch (IllegalArgumentException e) {
+            return error(e);
+        }
+    }
+
     @PostMapping("/transferir")
     public ResponseEntity<?> transferir(@RequestBody OnuOperacionRequest req) {
         try {
@@ -44,6 +51,7 @@ public class OnuOperacionController {
             return error(e);
         }
     }
+
     @PostMapping("/retirar")
     public ResponseEntity<?> retirar(@RequestBody OnuOperacionRequest req) {
         try {
@@ -52,6 +60,7 @@ public class OnuOperacionController {
             return error(e);
         }
     }
+
     @PostMapping("/diagnostico")
     public ResponseEntity<?> diagnostico(@RequestBody OnuOperacionRequest req) {
         try {
@@ -60,6 +69,7 @@ public class OnuOperacionController {
             return error(e);
         }
     }
+
     @GetMapping("/movimientos")
     public List<OnuMovimiento> movimientos() {
         return service.movimientos();

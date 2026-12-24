@@ -13,7 +13,6 @@ public class Onu {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     String marca;
     String modelo;
     String serial;
@@ -25,32 +24,31 @@ public class Onu {
     String tipoPortador;
     String portador;
     String almacen;
+    String instaladaPor;
+    String recojoTecnico;
+    LocalDate recojoFecha;
+    String recojoObservaciones;
     LocalDate fechaRegistro;
 
     @ManyToOne
     @JoinColumn(name = "clienteId")
     private Cliente cliente;
-
     @ManyToOne
     @JoinColumn(name = "productId")
     private Product product;
-
     @PrePersist
     protected void onCreate() {
         if (fechaRegistro == null) fechaRegistro = LocalDate.now();
         aplicarAlmacenAutomatico();
     }
-
     @PreUpdate
     protected void onUpdate() {
         aplicarAlmacenAutomatico();
     }
-
     @PostLoad
     protected void onLoad() {
         aplicarAlmacenAutomatico();
     }
-
     public void aplicarAlmacenAutomatico() {
         if (estado == null) return;
         switch (estado.trim()) {

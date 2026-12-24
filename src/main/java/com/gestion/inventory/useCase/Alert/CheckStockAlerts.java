@@ -29,7 +29,21 @@ public class CheckStockAlerts {
 
             int actual  = stock.getStockACtual() != null ? stock.getStockACtual() : 0;
             int minimo  = stock.getStockMinimo()  != null ? stock.getStockMinimo()  : 0;
+
+            // Si ya se repuso el stock, las alertas pendientes del producto pasan a «repuestas» (gestionadas)
+            if (actual > minimo) {
+                for (Alert a : alertService.getAll()) {
+                    if (a.getProduct() != null && a.getProduct().getIdProducto().equals(stock.getProduct().getIdProducto())
+                            && a.getEstado() == Alert.AlertStatus.PENDIENTE) {
+                        a.setEstado(Alert.AlertStatus.GESTIONADA);
+                        alertService.save(a);
+                    }
+                }
+            }
+
+            // Solo generar alerta si stock <= mínimo
             if (actual <= minimo) {
+                // Verificar si ya existe alerta PENDIENTE para este producto
                 boolean yaExiste = alertService.getAll().stream()
                         .anyMatch(a -> a.getProduct() != null
                                 && a.getProduct().getIdProducto().equals(stock.getProduct().getIdProducto())

@@ -17,15 +17,12 @@ import java.util.Set;
 
 @Service
 public class OnuOperacionService {
-
     private static final Set<String> ESTADOS_DIAGNOSTICO = Set.of("Disponible", "Defectuoso", "Observado", "Mantenimiento");
-
-    private final OnuRepository onuRepository;
+    OnuRepository onuRepository;
     private static final Set<String> CARGOS = Set.of("Técnico", "Administrador", "Encargado");
-
-    private final OnuMovimientoRepository movimientoRepository;
-    private final ClienteOnuRepository clienteOnuRepository;
-    private final OnuStockService stockService;
+    OnuMovimientoRepository movimientoRepository;
+    ClienteOnuRepository clienteOnuRepository;
+    OnuStockService stockService;
 
     public OnuOperacionService(OnuRepository onuRepository, OnuMovimientoRepository movimientoRepository,
                                ClienteOnuRepository clienteOnuRepository, OnuStockService stockService) {
@@ -65,7 +62,6 @@ public class OnuOperacionService {
             default -> throw new IllegalArgumentException("Tipo de destino no válido: " + tipoDestino);
         }
         String usuario = nombre;
-        // Entregada a un cliente = ONU instalada; a un usuario o empresa = asignada
         String estadoFinal = "CLIENTE".equals(tipoDestino) ? "Instalado" : "Asignada";
         String destinoTexto = tipoPortador + ": " + nombre;
         List<OnuOperacionRequest.Item> items = exigirItems(req);
@@ -94,12 +90,14 @@ public class OnuOperacionService {
             if (contratoCliente != null) onu.setContrato(contratoCliente);
             onuRepository.save(onu);
             stockService.restar(onu);
+
             resultado.add(movimientoRepository.save(
                     movimiento(req, onu, "ASIGNACION", anterior, estadoFinal, destinoTexto, almacenOrigen,
                             unir(req.getObservaciones(), items.get(i).getObservaciones()))));
         }
         return resultado;
     }
+
     @Transactional
     public List<OnuMovimiento> transferir(OnuOperacionRequest req) {
         String destino = exigirTexto(req.getUsuario(), "Selecciona el técnico que recibe las ONUs");
@@ -135,16 +133,14 @@ public class OnuOperacionService {
 
     @Transactional
     public List<OnuMovimiento> recojo(OnuOperacionRequest req) {
-        String usuario = exigirTexto(req.getUsuario(), "Selecciona el técnico que recoge");
+        String tecnico = exigirTexto(req.getUsuario(), "Selecciona el técnico que recoge");
         List<OnuOperacionRequest.Item> items = exigirItems(req);
 
         List<Onu> onus = new ArrayList<>();
         List<String> errores = new ArrayList<>();
         for (OnuOperacionRequest.Item item : items) {
             Onu onu = buscar(item.getOnuId());
-            if ("Recogido".equalsIgnoreCase(texto(onu.getEstado()))) {
-                errores.add(etiqueta(onu) + " ya fue recogida");
-            } else if (!"Cliente".equalsIgnoreCase(texto(onu.getTipoPortador()))
+            if (!"Cliente".equalsIgnoreCase(texto(onu.getTipoPortador()))
                     || !("Instalado".equalsIgnoreCase(texto(onu.getEstado()))
                     || "Asignada".equalsIgnoreCase(texto(onu.getEstado())))) {
                 errores.add(etiqueta(onu) + " no está asignada a un cliente; solo se recogen ONUs de clientes");
@@ -156,22 +152,59 @@ public class OnuOperacionService {
         List<OnuMovimiento> resultado = new ArrayList<>();
         for (int i = 0; i < onus.size(); i++) {
             Onu onu = onus.get(i);
-            String anterior = onu.getEstado();
-            Long contrato = onu.getContrato();
-
-            onu.setEstado("Recogido");
-            onu.setTipoPortador("Técnico");
-            onu.setPortador(usuario);
-            onu.setContrato(null);
+            onu.setRecojoTecnico(tecnico);
+            onu.setRecojoFecha(req.getFecha() == null ? java.time.LocalDate.now() : req.getFecha());
+            onu.setRecojoObservaciones(unir(req.getObservaciones(), items.get(i).getObservaciones()));
             onuRepository.save(onu);
-
             resultado.add(movimientoRepository.save(
-                    movimiento(req, onu, "RECOJO", anterior, "Recogido", usuario, null,
-                            unir(contrato == null ? null : "Contrato N° " + contrato, unir(req.getObservaciones(), items.get(i).getObservaciones())))));
+                    movimiento(req, onu, "RECOJO_AUTORIZADO", onu.getEstado(), onu.getEstado(), tecnico, null,
+                            unir("Recojo autorizado a " + tecnico + " (cliente " + texto(onu.getPortador()) + ")",
+                                    unir(req.getObservaciones(), items.get(i).getObservaciones())))));
         }
         return resultado;
     }
 
+    @Transactional
+    public List<OnuMovimiento> confirmarRecojo(OnuOperacionRequest req) {
+        String tecnico = exigirTexto(req.getUsuario(), "Indica el técnico que recogió");
+        List<OnuOperacionRequest.Item> items = exigirItems(req);
+
+        List<Onu> onus = new ArrayList<>();
+        List<String> errores = new ArrayList<>();
+        for (OnuOperacionRequest.Item item : items) {
+            Onu onu = buscar(item.getOnuId());
+            if (texto(onu.getRecojoTecnico()).isBlank()) {
+                errores.add(etiqueta(onu) + " no tiene un recojo autorizado");
+            } else if (!texto(onu.getRecojoTecnico()).equalsIgnoreCase(tecnico)) {
+                errores.add(etiqueta(onu) + " está autorizada para " + onu.getRecojoTecnico());
+            } else if (!"Cliente".equalsIgnoreCase(texto(onu.getTipoPortador()))) {
+                errores.add(etiqueta(onu) + " ya no está con el cliente (se instaló en otro o ya fue recogida)");
+            }
+            onus.add(onu);
+        }
+        fallarSiHayErrores(errores);
+
+        List<OnuMovimiento> resultado = new ArrayList<>();
+        for (int i = 0; i < onus.size(); i++) {
+            Onu onu = onus.get(i);
+            String anterior = onu.getEstado();
+            Long contrato = onu.getContrato();
+            String cliente = texto(onu.getPortador());
+            onu.setEstado("Recogido");
+            onu.setTipoPortador("Técnico");
+            onu.setPortador(tecnico);
+            onu.setContrato(null);
+            onu.setRecojoTecnico(null);
+            onu.setRecojoFecha(null);
+            onu.setRecojoObservaciones(null);
+            onuRepository.save(onu);
+            resultado.add(movimientoRepository.save(
+                    movimiento(req, onu, "RECOJO", anterior, "Recogido", tecnico, null,
+                            unir("Recogida en el cliente " + cliente + (contrato == null ? "" : " (contrato N° " + contrato + ")"),
+                                    unir(req.getObservaciones(), items.get(i).getObservaciones())))));
+        }
+        return resultado;
+    }
     @Transactional
     public List<OnuMovimiento> retirar(OnuOperacionRequest req) {
         String destino = req.getTipoDestino() == null ? "" : req.getTipoDestino().trim().toUpperCase();
@@ -195,7 +228,10 @@ public class OnuOperacionService {
         List<String> errores = new ArrayList<>();
         for (OnuOperacionRequest.Item item : items) {
             Onu onu = buscar(item.getOnuId());
-            if (!"Cliente".equalsIgnoreCase(texto(onu.getTipoPortador()))
+            boolean deTecnico = "Técnico".equalsIgnoreCase(texto(onu.getTipoPortador()))
+                    && ("Asignada".equalsIgnoreCase(texto(onu.getEstado())) || "Recogido".equalsIgnoreCase(texto(onu.getEstado())));
+            if (deTecnico && "ALMACEN".equals(destino)) {
+            } else if (!"Cliente".equalsIgnoreCase(texto(onu.getTipoPortador()))
                     || !("Instalado".equalsIgnoreCase(texto(onu.getEstado())) || "Asignada".equalsIgnoreCase(texto(onu.getEstado())))) {
                 errores.add(etiqueta(onu) + " no está instalada en un cliente");
             } else if (nuevoCliente != null && texto(onu.getPortador()).equalsIgnoreCase(texto(nuevoCliente.getNombre()))) {
@@ -209,6 +245,7 @@ public class OnuOperacionService {
         for (int i = 0; i < onus.size(); i++) {
             Onu onu = onus.get(i);
             String anterior = onu.getEstado();
+            boolean veniaDeTecnico = "Técnico".equalsIgnoreCase(texto(onu.getTipoPortador()));
             String clienteAnterior = texto(onu.getPortador());
             Long contratoAnterior = onu.getContrato();
             String tipo;
@@ -238,8 +275,12 @@ public class OnuOperacionService {
                 }
             }
             onu.setEstado(nuevoEstado);
+            onu.setRecojoTecnico(null);
+            onu.setRecojoFecha(null);
+            onu.setRecojoObservaciones(null);
             onuRepository.save(onu);
-            String detalle = "Retirada del cliente " + clienteAnterior
+            String detalle = veniaDeTecnico ? "Devuelta al " + almacen + " por el técnico " + clienteAnterior + " para revisión"
+                    : "Retirada del cliente " + clienteAnterior
                     + (contratoAnterior == null ? "" : " (contrato N° " + contratoAnterior + ")")
                     + (nuevoCliente != null ? " y reasignada a " + nuevoCliente.getNombre()
                     : tecnico != null ? "; queda a cargo del técnico " + tecnico : "; vuelve al " + almacen + " para revisión");
@@ -290,6 +331,7 @@ public class OnuOperacionService {
     public List<OnuMovimiento> movimientosDe(Long onuId) {
         return movimientoRepository.findByOnu_IdOrderByFechaDesc(onuId);
     }
+
 
     private Onu buscar(Long id) {
         if (id == null) throw new IllegalArgumentException("Falta el código de la ONU");

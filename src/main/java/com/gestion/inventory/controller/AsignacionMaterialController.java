@@ -30,9 +30,7 @@ import com.gestion.inventory.sevice.StockSyncService;
 public class AsignacionMaterialController {
 
     static final long ID_BASE = 100000L;
-
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
     @Autowired AsignacionMaterialRepository repo;
     @Autowired ProductRepository productos;
     @Autowired StockSyncService stockSync;
@@ -162,10 +160,16 @@ public class AsignacionMaterialController {
         Long clienteId = numero(body.get("clienteId"));
         if (productoId == null) return error("Seleccione el material");
         if (cant == null || cant <= 0) return error("La cantidad debe ser mayor a 0");
-        if (!tipo.equals("INSTALACION") && !tipo.equals("MANTENIMIENTO")) return error("Indique si es instalación o mantenimiento");
-        if (clienteId == null) return error("Seleccione el cliente");
-        ClienteOnu c = clientes.findById(clienteId).orElse(null);
-        if (c == null) return error("Cliente no encontrado");
+        boolean oficina = tipo.equals("OFICINA");
+        if (!oficina && !tipo.equals("INSTALACION") && !tipo.equals("MANTENIMIENTO")) return error("Indique si es instalación, mantenimiento u oficina");
+        ClienteOnu c = null;
+        if (!oficina) {
+            if (clienteId == null) return error("Seleccione el cliente");
+            c = clientes.findById(clienteId).orElse(null);
+            if (c == null) return error("Cliente no encontrado");
+        } else if (texto(body.get("responsable")).isEmpty()) {
+            return error("Falta el usuario que registra la salida");
+        }
         Product p = productos.findById(productoId).orElse(null);
         if (p == null) return error("Material no encontrado");
         int disponible = p.getUnidad() == null ? 0 : p.getUnidad();
@@ -177,13 +181,17 @@ public class AsignacionMaterialController {
         stockSync.desdeProducto(p);
 
         String detalle = texto(body.get("detalle"));
+        if (oficina) {
+            mov(p, cant.intValue(), "CONSUMO_OFICINA", texto(body.get("responsable")),
+                    "Salida para oficina (sin técnico ni cliente)" + (detalle.isEmpty() ? "" : " · " + detalle));
+            return ResponseEntity.ok(Map.of("mensaje", "Salida para oficina registrada", "stock", p.getUnidad()));
+        }
         mov(p, cant.intValue(), "INSTALACION".equals(tipo) ? "CONSUMO_INSTALACION" : "CONSUMO_MANTENIMIENTO",
                 texto(body.get("responsable")),
                 "Retiro directo del almacén principal · " + ("INSTALACION".equals(tipo) ? "Instalación" : "Mantenimiento")
                         + " · cliente " + c.getNombre() + (detalle.isEmpty() ? "" : " · " + detalle));
         return ResponseEntity.ok(Map.of("mensaje", "Material retirado", "stock", p.getUnidad()));
     }
-
     @PutMapping("/{id}/devolver")
     @Transactional
     public ResponseEntity<?> devolver(@PathVariable Long id, @RequestBody Map<String, Object> body) {
@@ -231,7 +239,6 @@ public class AsignacionMaterialController {
         String e = estado.trim().toUpperCase();
         return l.stream().filter(d -> e.equals(d.getEstado())).collect(java.util.stream.Collectors.toList());
     }
-
     @PutMapping("/devolucion/{id}/validar")
     @Transactional
     public ResponseEntity<?> validar(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
@@ -261,7 +268,6 @@ public class AsignacionMaterialController {
         repo.save(cerrarSiCorresponde(a));
         return ResponseEntity.ok(d);
     }
-
     @PutMapping("/devolucion/{id}/rechazar")
     @Transactional
     public ResponseEntity<?> rechazar(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
@@ -330,12 +336,16 @@ public class AsignacionMaterialController {
         m.setObservaciones(obs);
         movimientos.save(m);
     }
+
     private String linea(String t) { return LocalDateTime.now().format(FMT) + " — " + t; }
+
     private Long numero(Object o) {
         if (o == null) return null;
         try { return Long.valueOf(String.valueOf(o).trim().split("\\.")[0]); } catch (Exception e) { return null; }
     }
+
     private String texto(Object o) { return o == null ? "" : String.valueOf(o).trim(); }
+
     private ResponseEntity<?> error(String msg) {
         return ResponseEntity.badRequest().body(Map.of("message", msg));
     }

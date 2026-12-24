@@ -13,9 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
+
 @Service
 public class CambioOnuService {
-
     OnuRepository onus;
     OnuMovimientoRepository movimientos;
     ClienteOnuRepository clientes;
@@ -31,6 +31,7 @@ public class CambioOnuService {
         this.stock = stock;
     }
 
+    /** Deja la ONU instalada en el cliente (sale del almacén y baja el stock). */
     @Transactional
     public void instalarOnu(ServicioClienteRequests s, String quien) {
         if (s.getOnuId() == null) return;
@@ -38,11 +39,12 @@ public class CambioOnuService {
                 .orElseThrow(() -> new IllegalArgumentException("Selecciona un cliente válido"));
         Onu onu = onus.findById(s.getOnuId())
                 .orElseThrow(() -> new IllegalArgumentException("No existe la ONU seleccionada"));
-        if (!"Disponible".equalsIgnoreCase(texto(onu.getEstado())) && !"Asignada".equalsIgnoreCase(texto(onu.getEstado())))
+        boolean recojoPendiente = "Instalado".equalsIgnoreCase(texto(onu.getEstado())) && !texto(onu.getRecojoTecnico()).isBlank();
+        if (!"Disponible".equalsIgnoreCase(texto(onu.getEstado())) && !"Asignada".equalsIgnoreCase(texto(onu.getEstado())) && !"Recogido".equalsIgnoreCase(texto(onu.getEstado())) && !recojoPendiente)
             throw new IllegalArgumentException("La ONU " + etiqueta(onu) + " no está disponible (estado: " + texto(onu.getEstado()) + ")");
         boolean salioDeAlmacen = OnuStockService.disponible(onu.getEstado());
         String anterior = onu.getEstado();
-        poner(onu, c);
+        poner(onu, c, s.getTecnico());
         if (salioDeAlmacen) stock.restar(onu);
         movimiento(onu, "INSTALACION", anterior, "Instalado", quien,
                 "Instalada a " + c.getNombre() + (s.getTecnico() == null ? "" : " · técnico " + s.getTecnico()), s.getFecha());
@@ -50,6 +52,7 @@ public class CambioOnuService {
         s.setOnuMarca(onu.getMarca());
         s.setOnuModelo(onu.getModelo());
     }
+
     @Transactional
     public ServicioClienteRequests cambiar(Map<String, Object> body, String quien) {
         Long clienteId = numero(body.get("clienteId"));
@@ -58,7 +61,7 @@ public class CambioOnuService {
         Long nuevaId = numero(body.get("onuNuevaId"));
         if (nuevaId == null) throw new IllegalArgumentException("Selecciona la ONU que se instalará");
         Onu nueva = onus.findById(nuevaId).orElseThrow(() -> new IllegalArgumentException("No existe la ONU nueva"));
-        if (!OnuStockService.disponible(nueva.getEstado()) && !"Asignada".equalsIgnoreCase(texto(nueva.getEstado())))
+        if (!OnuStockService.disponible(nueva.getEstado()) && !"Asignada".equalsIgnoreCase(texto(nueva.getEstado())) && !"Recogido".equalsIgnoreCase(texto(nueva.getEstado())))
             throw new IllegalArgumentException("La ONU " + etiqueta(nueva) + " no está disponible (estado: " + texto(nueva.getEstado()) + ")");
 
         String tecnico = texto(body.get("tecnico")).trim();
@@ -68,7 +71,6 @@ public class CambioOnuService {
         if (fecha.isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha no puede ser futura");
         String motivo = texto(body.get("detalle")).trim();
         boolean defectuosa = Boolean.TRUE.equals(body.get("defectuosa"));
-
         Long anteriorId = numero(body.get("onuAnteriorId"));
         Onu anterior = anteriorId == null ? null : onus.findById(anteriorId).orElse(null);
         if (anterior == null && c.getNumeroContrato() != null) {
@@ -80,7 +82,7 @@ public class CambioOnuService {
 
         boolean salioDeAlmacen = OnuStockService.disponible(nueva.getEstado());
         String estadoNueva = nueva.getEstado();
-        poner(nueva, c);
+        poner(nueva, c, tecnico);
         if (salioDeAlmacen) stock.restar(nueva);
         movimiento(nueva, "CAMBIO_ONU", estadoNueva, "Instalado", quien,
                 "Cambio de ONU en " + c.getNombre() + " (entra)" + (motivo.isEmpty() ? "" : " · " + motivo), fecha);
@@ -117,8 +119,12 @@ public class CambioOnuService {
         return historial.agregar(s);
     }
 
-    private void poner(Onu onu, ClienteOnu c) {
+    private void poner(Onu onu, ClienteOnu c, String tecnico) {
         onu.setEstado("Instalado");
+        onu.setRecojoTecnico(null);
+        onu.setRecojoFecha(null);
+        onu.setRecojoObservaciones(null);
+        onu.setInstaladaPor(tecnico == null || tecnico.isBlank() ? null : tecnico.trim());
         onu.setTipoPortador("Cliente");
         onu.setPortador(c.getNombre());
         onu.setAlmacen(null);
